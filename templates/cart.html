@@ -2,58 +2,106 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Your Cart - Maa Kripa Pharma</title>
-    <link rel="stylesheet" href="../static/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review Your Cart - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.5" />
+    <style>
+        .checkout-modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+        }
+
+        .checkout-success-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            padding: 40px 35px;
+            max-width: 520px;
+            width: 90%;
+            text-align: center;
+            box-shadow: var(--shadow-hover);
+            border: 1px solid var(--border-light);
+            animation: modalPop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .success-icon {
+            width: 70px;
+            height: 70px;
+            background: #dcfce7;
+            color: #16a34a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 4px 14px rgba(22, 163, 74, 0.2);
+        }
+    </style>
 </head>
 <body data-page="cart">
+
 <header class="header">
     <div class="logo">
         <span class="logo-pill">MK</span>
         <div class="logo-text">
             <h1>Maa Kripa Pharma</h1>
-            <p>Review & confirm your order</p>
+            <p>Review & Confirm Order</p>
         </div>
     </div>
     <nav class="nav">
-        <a href="../index.html">Home</a>
-        <a href="product.html">All Products</a>
-        <a href="cart.html" class="cart-link active">
+        <a href="/">Home</a>
+        <a href="/products">All Products</a>
+        <a href="/cart" class="cart-link active">
             Cart
             <span id="cart-count" class="cart-badge">0</span>
         </a>
-        <a href="login.html">Login</a>
+        <a href="/track">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/login" id="nav-auth-link">Login / Register</a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
     </nav>
 </header>
 
 <main>
     <section class="section">
         <div class="section-header">
-            <h2>Your Cart</h2>
-            <p>Update quantities or remove items before checkout.</p>
+            <h2>Your Order Cart</h2>
+            <p>Review medicines, verify quantities, and place your order directly to our warehouse.</p>
         </div>
 
-        <!-- Empty cart state (visible by default, JS adjust karega) -->
+        <!-- Empty cart state -->
         <div id="cart-empty" class="empty-cart">
-            <p>Your cart is currently empty.</p>
-            <a href="product.html" class="btn-primary">Browse Products</a>
+            <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 20px; font-weight: 600;">Your cart is currently empty.</p>
+            <a href="/products" class="btn-primary">Browse Medicine Rate List →</a>
         </div>
 
-        <!-- Cart wrapper (hidden until items mil jaaye) -->
+        <!-- Cart wrapper -->
         <div id="cart-wrapper" class="hidden">
             <div class="cart-layout">
                 <div class="cart-table-wrapper">
                     <table class="cart-table">
                         <thead>
                             <tr>
-                                <th>Product</th>
-                                <th>Price (₹)</th>
-                                <th>Qty</th>
+                                <th>Medicine</th>
+                                <th>Dealer Rate (₹)</th>
+                                <th>Quantity</th>
                                 <th>Subtotal (₹)</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody id="cart-items">
-                            <!-- script.js se rows aayenge -->
+                            <!-- Populated via script.js -->
                         </tbody>
                     </table>
                 </div>
@@ -61,22 +109,45 @@
                 <aside class="cart-summary">
                     <h3>Order Summary</h3>
                     <div class="summary-row">
-                        <span>Items Total</span>
+                        <span>Items Subtotal</span>
                         <span>₹<span id="summary-subtotal">0.00</span></span>
                     </div>
                     <div class="summary-row">
-                        <span>Estimated GST (12%)</span>
+                        <span>GST (12%)</span>
                         <span>₹<span id="summary-gst">0.00</span></span>
                     </div>
                     <div class="summary-row summary-total">
                         <span>Grand Total</span>
                         <span>₹<span id="summary-total">0.00</span></span>
                     </div>
-                    <button id="btn-checkout" class="btn-primary btn-block">
-                        Place Order (Demo)
+
+                    <div style="margin-top: 22px; border-top: 1px solid var(--border-light); padding-top: 18px;">
+                        <h4 style="font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 14px; letter-spacing: 0.5px;">Chemist Details</h4>
+                        
+                        <div class="form-group">
+                            <label for="shop-name">Medical / Shop Name *</label>
+                            <input type="text" id="shop-name" placeholder="e.g. Sharma Medical Store" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="shop-phone">Contact Mobile Number *</label>
+                            <input type="tel" id="shop-phone" maxlength="10" placeholder="10-digit mobile number" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="shop-address">Delivery Address / Transport Station</label>
+                            <input type="text" id="shop-address" placeholder="Area / Town / Courier Transport" />
+                        </div>
+                    </div>
+
+                    <button id="btn-direct-order" class="btn-primary btn-block" style="margin-top: 15px; padding: 13px;" onclick="handlePlaceOrder(event)">
+                        ⚡ Confirm & Place Order
                     </button>
+
+                    <button id="btn-checkout" class="btn-secondary btn-block" style="margin-top: 10px; padding: 12px; color: var(--text-heading);" onclick="sendWhatsAppOrder()">
+                        💬 Send Quote on WhatsApp
+                    </button>
+
                     <p class="summary-note">
-                        * Actual taxes & discounts will be confirmed on final invoice.
+                        * Upon order confirmation, our team generates your official GST Tax Invoice during parcel packing.
                     </p>
                 </aside>
             </div>
@@ -84,13 +155,144 @@
     </section>
 </main>
 
+<!-- Order Success Modal -->
+<div id="order-success-modal" class="checkout-modal">
+    <div class="checkout-success-card">
+        <div class="success-icon">✓</div>
+        <h2 style="color: var(--text-heading); margin-bottom: 8px; font-size: 1.6rem;">Order Placed Successfully!</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">Your order has been recorded in our dispatch system with status <b>Placed</b>.</p>
+        
+        <div style="background: var(--bg-surface-subtle); border: 1.5px dashed var(--primary); border-radius: var(--radius-sm); padding: 18px; margin: 24px 0;">
+            <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">YOUR ORDER TRACKING ID</span>
+            <h3 style="color: var(--primary); font-size: 1.4rem; margin-top: 4px; font-family: 'Outfit', sans-serif;" id="modal-order-id">-</h3>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            <a id="modal-track-link" href="#" class="btn-primary btn-block" style="padding: 13px;">
+                📍 Track Order Milestones Live
+            </a>
+            <button onclick="closeSuccessModal()" class="btn-secondary btn-block" style="padding: 12px; color: var(--text-heading);">
+                Continue Shopping Rate List
+            </button>
+        </div>
+    </div>
+</div>
+
 <footer class="footer">
     <div class="footer-content">
-        <p>For bulk orders, contact: 9407150830</p>
-        <p class="footer-copy">© <span id="year"></span> Maa Kripa Pharma.</p>
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 
-<script src="../static/script.js"></script>
+<script src="/static/script.js?v=3.5"></script>
+<script>
+    async function handlePlaceOrder(e) {
+        e.preventDefault();
+        const cart = getCart();
+        if (!cart || cart.length === 0) {
+            createToast("Your cart is empty!", "error");
+            return;
+        }
+
+        const shopName = document.getElementById("shop-name").value.trim();
+        const phone = document.getElementById("shop-phone").value.trim();
+        const address = document.getElementById("shop-address").value.trim();
+
+        if (!shopName || !phone) {
+            createToast("Please provide Shop Name and Mobile Number.", "error");
+            return;
+        }
+
+        const orderBtn = document.getElementById("btn-direct-order");
+        orderBtn.disabled = true;
+        orderBtn.textContent = "Placing Order...";
+
+        const payload = {
+            shop_name: shopName,
+            phone: phone,
+            address: address,
+            items: cart
+        };
+
+        try {
+            const res = await fetch("/api/orders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                // Clear Cart
+                saveCart([]);
+                updateCartBadge();
+                renderCartPage();
+
+                // Show Success Modal
+                document.getElementById("modal-order-id").textContent = data.order_id;
+                document.getElementById("modal-track-link").href = `/track?id=${data.order_id}`;
+                document.getElementById("order-success-modal").style.display = "flex";
+            } else {
+                createToast(data.message || "Failed to place order.", "error");
+            }
+        } catch (err) {
+            console.error("Order error:", err);
+            createToast("Server connection error. Please try again.", "error");
+        } finally {
+            orderBtn.disabled = false;
+            orderBtn.textContent = "⚡ Confirm & Place Order";
+        }
+    }
+
+    function sendWhatsAppOrder() {
+        const cart = getCart();
+        if (!cart.length) {
+            createToast("Your cart is empty!", "error");
+            return;
+        }
+        const shop = document.getElementById("shop-name").value.trim() || "Chemist Store";
+        let text = `*New Order Quotation - Maa Kripa Pharma*\n`;
+        text += `*Shop:* ${shop}\n\n`;
+        let total = 0;
+        cart.forEach((it, i) => {
+            const lt = it.price * it.qty;
+            total += lt;
+            text += `${i+1}. ${it.name} (Qty: ${it.qty}) = ₹${lt.toFixed(2)}\n`;
+        });
+        const gst = total * 0.12;
+        text += `\n*Subtotal:* ₹${total.toFixed(2)}\n*GST (12%):* ₹${gst.toFixed(2)}\n*Grand Total:* ₹${(total + gst).toFixed(2)}\n`;
+        text += `\nPlease confirm order dispatch!`;
+
+        const url = `https://wa.me/919407150830?text=${encodeURIComponent(text)}`;
+        window.open(url, '_blank');
+    }
+
+    function closeSuccessModal() {
+        document.getElementById("order-success-modal").style.display = "none";
+        window.location.href = "/products";
+    }
+
+    document.addEventListener("DOMContentLoaded", async () => {
+        try {
+            const res = await fetch('/api/auth/current-user');
+            const data = await res.json();
+            if (data.authenticated && data.user) {
+                const shopInput = document.getElementById('shop-name');
+                const phoneInput = document.getElementById('shop-phone');
+                const addrInput = document.getElementById('shop-address');
+                if (shopInput && !shopInput.value) shopInput.value = data.user.shop_name || '';
+                if (phoneInput && !phoneInput.value) phoneInput.value = data.user.phone || '';
+                if (addrInput && !addrInput.value) addrInput.value = data.user.address || '';
+            }
+        } catch (err) {}
+    });
+</script>
 </body>
 </html>

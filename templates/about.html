@@ -2,238 +2,131 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>About Us - Maa Kripa Pharma</title>
-    <link rel="stylesheet" href="../static/style.css" />
+    <link rel="stylesheet" href="/static/style.css?v=3.5" />
     <style>
-.about-container {
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    background: #fff;
-    padding: 2rem 4vw;
-    border-radius: 0;
-    box-shadow: none;
-}
+        .about-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-lg);
+            padding: 40px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
+            margin-bottom: 30px;
+        }
 
-.about-block {
-    margin-bottom: 2rem;
-}
+        .about-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-top: 30px;
+        }
 
-.about-block h2 {
-    margin-bottom: 0.4rem;
-}
+        .feature-box {
+            background: var(--bg-surface-subtle);
+            padding: 24px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-light);
+        }
 
-.about-photo-box {
-    display: flex;
-    gap: 1.5rem;
-    margin: 1rem 0;
-    flex-wrap: wrap;
-}
+        .feature-box h4 {
+            color: var(--text-heading);
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
 
-.about-photo-box img {
-    width: 100%;
-    max-width: 420px;
-    border-radius: 1rem;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
-}
-
-.owner-box {
-    display: flex;
-    gap: 1rem;
-    align-items: center;
-    margin-bottom: 2rem;
-    flex-wrap: wrap;
-}
-
-.owner-box img {
-    width: 140px;
-    height: 140px;
-    border-radius: 1rem;
-    object-fit: cover;
-    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
-}
-
-.owner-box-details {
-    flex: 1;
-    min-width: 220px;
-}
-
-.wh-card {
-    margin-top: 1rem;
-    background: #e7f5ff;
-    border-left: 6px solid #1c7ed6;
-    padding: 1rem;
-    border-radius: 0.6rem;
-    font-size: 0.9rem;
-}
-
-.join-btn {
-    margin-top: 1rem;
-    display: inline-block;
-    padding: 0.7rem 1.2rem;
-    background: #25D366;
-    color: #fff;
-    border-radius: 999px;
-    text-decoration: none;
-    font-weight: 600;
-    box-shadow: 0 6px 18px rgba(37,211,102,0.4);
-    font-size: 0.9rem;
-}
-
-.join-btn:hover {
-    background: #1ebe5d;
-}
-</style>
+        .feature-box p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+    </style>
 </head>
-
 <body data-page="about">
+
 <header class="header">
     <div class="logo">
         <span class="logo-pill">MK</span>
         <div class="logo-text">
             <h1>Maa Kripa Pharma</h1>
-            <p>About Our Store</p>
+            <p>About Our Wholesale Agency</p>
         </div>
     </div>
     <nav class="nav">
-        <a href="../index.html">Home</a>
-        <a href="product.html">Products</a>
-        <a href="cart.html" class="cart-link">
+        <a href="/">Home</a>
+        <a href="/products">All Products</a>
+        <a href="javascript:void(0)" onclick="openCartDrawer()" class="cart-link">
             Cart
             <span id="cart-count" class="cart-badge">0</span>
         </a>
-        <a class="active" href="about.html">About Us</a>
-        <a href="track.html">Track Order</a>
-        <a href="login.html">Login</a>
+        <a href="/track">Track Order</a>
+        <a href="/about" class="active">About Us</a>
+        <a href="/login" id="nav-auth-link">Login / Register</a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
     </nav>
 </header>
 
 <main>
     <section class="section">
-        <div class="about-container">
+        <div class="about-card">
+            <h2>About Maa Kripa Pharma</h2>
+            <p style="color: var(--text-muted); font-size: 1.05rem; margin-top: 10px; line-height: 1.6;">
+                Maa Kripa Pharma is a premier B2B pharmaceutical wholesale distributor based in Narmadapuram, Madhya Pradesh. We specialize in supplying authentic, high-demand branded medicines, generic formulations, syrups, antibiotics, energy drinks, and OTC products directly to retail medical shops and hospitals at unbeatable dealer margins.
+            </p>
 
-            <!-- 1) OWNER – MAA KRIPA PHARMA -->
-            <div class="about-block">
-                <h2>👨‍⚕️ Owner – Maa Kripa Pharma</h2>
-                <div class="owner-box">
-                    <!-- Maa Kripa owner photo -->
-                    <img src="/images/owner.jpg" alt="Owner - Maa Kripa Pharma" />
-                    <div class="owner-box-details">
-                        <p><b>Name:</b> Khushilala Sahu</p>
-                        <p><b>Contact:</b> 9407150830</p>
-                        <p style="font-size:0.9rem;">
-                            Retailers ko genuine medicines, fast delivery aur trusted support dena
-                            inka main focus hai. 2019 se Hoshangabad market me fair dealing aur
-                            long-term relations ke liye jane jate hain.
-                        </p>
-                    </div>
+            <div class="about-grid">
+                <div class="feature-box">
+                    <h4>🏬 Direct Distributor Pricing</h4>
+                    <p>Get authentic medicines at distributor rates with maximum retail margins for chemist store profits.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>⚡ Same-Day Dispatch</h4>
+                    <p>Orders confirmed by 2 PM are packed with official GST tax invoices and dispatched same-day via local transport.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>📜 100% GST & DL Compliant</h4>
+                    <p>Every transaction comes with a compliant GST tax invoice (HSN code 3004) and registered drug license details.</p>
+                </div>
+                <div class="feature-box">
+                    <h4>📍 Central Warehouse Location</h4>
+                    <p>Located near Hero Showroom on Dhangu Road, Narmadapuram – 461001 with direct delivery to surrounding districts.</p>
                 </div>
             </div>
 
-            <!-- 2) INTRODUCTION -->
-            <div class="about-block">
-                <h2>🔷 Introduction</h2>
-                <p>
-                    Maa Kripa Pharma December 2019 se Hoshangabad me ek trusted healthcare store ke roop me
-                    seva de raha hai. Hamara mission hai 
-                    <b>“Customers ko genuine medicines, complete range aur best service sahi daam par dena.”</b>
-                </p>
-            </div>
-
-            <!-- 3) MAA KRIPA SHOP PHOTOS -->
-            <div class="about-photo-box">
-                <img src="/images/image2.png" alt="Maa Kripa Pharma Shop">
-                <img src="../static/images/shop.jpg" alt="Maa Kripa Pharma Interior">
-            </div>
-
-            <!-- 4) BUSINESS EXPERIENCE -->
-            <div class="about-block">
-                <h2>🔷 Business Experience</h2>
-                <p>
-                    Hum market me un few stores me se ek hain jo condoms ki full range, OTC, generic medicines,
-                    aur special on-demand products hamesha available rakhte hain.
-                </p>
-            </div>
-
-            <!-- 5) OUR JOURNEY -->
-            <div class="about-block">
-                <h2>🔷 Our Journey</h2>
-                <p>
-                    10 December 2019 ko chhote se vision se start hua store aaj Hoshangabad ke trusted pharma
-                    suppliers me shamil hai. Humne customers ka bharosa jeeta:
-                </p>
-                <ul style="margin-left:1.2rem;font-size:0.9rem;">
-                    <li>✔ Genuine medicines provide karke</li>
-                    <li>✔ Emergency & regular supply maintain karke</li>
-                    <li>✔ Market me fair dealing rakh kar</li>
-                </ul>
-            </div>
-
-            <!-- 6) CUSTOMER REVIEWS -->
-            <div class="about-block">
-                <h2>🔷 Customer Reviews</h2>
-                <div class="wh-card">
-                    <b>⭐ German Medical Store</b><br>
-                    “Financial crisis ke time par bhi support diya. Supply kabhi band nahi ki.”
+            <div style="margin-top: 35px; background: var(--bg-surface-subtle); padding: 24px; border-radius: var(--radius-md); border: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                <div>
+                    <h3 style="color: var(--text-heading); margin-bottom: 4px;">Need Bulk Supply or Agency Inquiry?</h3>
+                    <p style="color: var(--text-muted); font-size: 0.92rem;">Directly contact our warehouse sales manager on WhatsApp or phone call.</p>
                 </div>
-                <div class="wh-card">
-                    <b>⭐ Divya Medical</b><br>
-                    “Honest dealing, fast service, hamesha schemes aur gifts time se.”
-                </div>
-                <div class="wh-card">
-                    <b>⭐ Other Customer</b><br>
-                    “Genuine products, fast delivery aur friendly behaviour.”
+                <div style="display: flex; gap: 10px;">
+                    <a href="https://wa.me/919407150830" target="_blank" class="btn-primary" style="padding: 12px 22px;">
+                        💬 Chat on WhatsApp
+                    </a>
+                    <a href="tel:+919407150830" class="btn-secondary" style="padding: 12px 22px; color: var(--text-heading);">
+                        📞 Call +91 9407150830
+                    </a>
                 </div>
             </div>
-
-            <!-- 7) OUR SUCCESS PATTERN (MR. BASANT SAHU + MISHRI PHARMA) -->
-            <div class="about-block">
-                <h2>🔷 Our Success Pattern</h2>
-
-                <div class="owner-box">
-                    <!-- Basant Sahu photo (placeholder file name) -->
-                    <img src="../static/images/basant-sahu.jpg" alt="Mr. Basant Sahu - Mishri Pharma" />
-                    <div class="owner-box-details">
-                        <p><b>Name:</b> Mr. Basant Sahu</p>
-                        <p><b>Pharmacy:</b> Mishri Pharma, Mandideep (MP)</p>
-                        <p><b>Contact:</b> (to be added)</p>
-                        <p><b>Experience:</b> More than 10+ years in pharma business</p>
-                        <p><b>Trusted by:</b> 25+ companies</p>
-                    </div>
-                </div>
-
-                <!-- Mishri Pharma shop photo -->
-                <div class="about-photo-box">
-                    <img src="../static/images/shop2.jpg" alt="Mishri Pharma Shop">
-                </div>
-            </div>
-
-            <!-- 8) WHATSAPP COMMUNITY -->
-            <div class="about-block">
-                <h2>🔷 WhatsApp Community</h2>
-                <p style="font-size:0.9rem;">
-                    Hamari WhatsApp community me hum retailers ke liye new schemes, stock updates, rate changes
-                    aur important announcements share karte hain.
-                </p>
-                <a
-                    href="https://chat.whatsapp.com/JnJwRie9uxb6TKGQCkd5Wj"
-                    class="join-btn"
-                    target="_blank"
-                >
-                    Join Our WhatsApp Community
-                </a>
-            </div>
-
         </div>
     </section>
 </main>
 
 <footer class="footer">
     <div class="footer-content">
-        <p class="footer-copy">© <span id="year"></span> Maa Kripa Pharma.</p>
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 
-<script src="../static/script.js"></script>
+<script src="/static/script.js?v=3.5"></script>
 </body>
 </html>

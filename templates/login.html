@@ -2,114 +2,183 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Login / Feedback - Maa Kripa Pharma</title>
-    <link rel="stylesheet" href="../static/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chemist Portal & Login - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.5" />
     <style>
-        .auth-layout {
-            max-width: 900px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1.5rem;
+        .auth-container {
+            max-width: 520px;
+            margin: 30px auto;
+            background: var(--bg-surface);
+            padding: 35px 30px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
         }
-        .auth-box {
-            background: #fff;
-            border-radius: 1rem;
-            padding: 1.5rem;
-            box-shadow: 0 10px 25px rgba(15,23,42,0.08);
-            border: 1px solid #e2e8f0;
-            font-size: 0.9rem;
+
+        .auth-tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border-light);
+            margin-bottom: 25px;
         }
-        .auth-box h3 {
-            margin-bottom: 0.5rem;
-        }
-        .auth-box p {
+
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background: none;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 700;
             color: var(--text-muted);
-            margin-bottom: 1rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
         }
-        .form-group {
-            margin-bottom: 0.85rem;
+
+        .auth-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
         }
-        .form-group label {
+
+        .auth-panel {
+            display: none;
+        }
+
+        .auth-panel.active {
             display: block;
-            margin-bottom: 0.25rem;
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-        .form-group input,
-        .form-group textarea {
-            width: 100%;
-            padding: 0.6rem 0.8rem;
-            border-radius: 0.5rem;
-            border: 1px solid var(--border);
-            font-size: 0.9rem;
-        }
-        .form-group textarea {
-            resize: vertical;
-            min-height: 90px;
         }
     </style>
 </head>
 <body data-page="login">
+
 <header class="header">
     <div class="logo">
         <span class="logo-pill">MK</span>
         <div class="logo-text">
             <h1>Maa Kripa Pharma</h1>
-            <p>Account & Feedback</p>
+            <p>Chemist Member Portal</p>
         </div>
     </div>
     <nav class="nav">
-        <a href="../index.html">Home</a>
-        <a href="product.html">Products</a>
-        <a href="cart.html" class="cart-link">
+        <a href="/">Home</a>
+        <a href="/products">All Products</a>
+        <a href="javascript:void(0)" onclick="openCartDrawer()" class="cart-link">
             Cart
             <span id="cart-count" class="cart-badge">0</span>
         </a>
-        <a href="login.html" class="active">Login</a>
+        <a href="/track">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/login" class="active" id="nav-auth-link">Login / Register</a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
     </nav>
 </header>
 
 <main>
     <section class="section">
-        <div class="section-header">
-            <h2>Login & Feedback</h2>
-            <p>Simple login note (no real authentication) + feedback form.</p>
-        </div>
-
-        <div class="auth-layout">
-            <div class="auth-box">
-                <h3>🔐 Dealer Login (Info)</h3>
-                <p>
-                    This is demo website. Actual dealer login / OTP system will be added
-                    when backend (server + database) connect hoga.
-                </p>
-                <ul style="margin-left:1rem; color:var(--text-muted);">
-                    <li>Dealer name & shop attach</li>
-                    <li>Custom price list per dealer</li>
-                    <li>Order history & invoice download</li>
-                </ul>
+        <div class="auth-container">
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')">Chemist Sign In</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')">New Store Registration</button>
+                <button class="auth-tab" onclick="switchAuthTab('enquiry')">Contact Message</button>
             </div>
 
-            <div class="auth-box">
-                <h3>💬 Send Feedback</h3>
-                <p>Help us improve your ordering experience.</p>
+            <!-- Login Panel -->
+            <div id="panel-login" class="auth-panel active">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h3>Sign In to Chemist Account</h3>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">Access wholesale rates, order tracking & downloadable invoices.</p>
+                </div>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Registered Mobile Number *</label>
+                        <input type="tel" id="login-phone" maxlength="10" placeholder="10-digit phone number" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Password *</label>
+                        <input type="password" id="login-pass" placeholder="••••••••" required />
+                    </div>
+                    <button type="submit" id="btn-login-submit" class="btn-primary btn-block" style="margin-top: 10px; padding: 12px;">
+                        Sign In →
+                    </button>
+                </form>
+            </div>
 
-                <form onsubmit="event.preventDefault(); alert('Thank you! Feedback saved locally (demo).'); this.reset();">
+            <!-- Register Panel -->
+            <div id="panel-register" class="auth-panel">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h3>Register Medical Store</h3>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">Join 500+ chemist stores purchasing directly at wholesale margins.</p>
+                </div>
+                <form onsubmit="handleRegister(event)">
                     <div class="form-group">
-                        <label for="fb-name">Your Name</label>
-                        <input type="text" id="fb-name" required />
+                        <label>Medical / Shop Name *</label>
+                        <input type="text" id="reg-shop" placeholder="e.g. Maa Kripa Medical" required />
                     </div>
                     <div class="form-group">
-                        <label for="fb-phone">Mobile Number</label>
-                        <input type="tel" id="fb-phone" maxlength="10" />
+                        <label>Owner / Chemist Name *</label>
+                        <input type="text" id="reg-owner" placeholder="e.g. Ramesh Sharma" required />
                     </div>
                     <div class="form-group">
-                        <label for="fb-msg">Message</label>
-                        <textarea id="fb-msg" required></textarea>
+                        <label>Contact Mobile Number *</label>
+                        <input type="tel" id="reg-phone" maxlength="10" placeholder="10-digit mobile number" required />
                     </div>
-                    <button type="submit" class="btn-primary btn-block">
-                        Submit Feedback
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="reg-email" placeholder="store@example.com" />
+                    </div>
+                    <div class="form-group">
+                        <label>Drug License (DL No)</label>
+                        <input type="text" id="reg-dl" placeholder="e.g. MP-NDP-2023-XXXX" />
+                    </div>
+                    <div class="form-group">
+                        <label>GSTIN (Optional)</label>
+                        <input type="text" id="reg-gst" placeholder="15-digit GST number" />
+                    </div>
+                    <div class="form-group">
+                        <label>Shop Address</label>
+                        <input type="text" id="reg-addr" placeholder="Town / Area / Market" />
+                    </div>
+                    <div class="form-group">
+                        <label>Create Password *</label>
+                        <input type="password" id="reg-pass" placeholder="Create password" required />
+                    </div>
+                    <button type="submit" id="btn-reg-submit" class="btn-primary btn-block" style="margin-top: 10px; padding: 12px;">
+                        Register Chemist Account →
+                    </button>
+                </form>
+            </div>
+
+            <!-- Enquiry Panel -->
+            <div id="panel-enquiry" class="auth-panel">
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <h3>Send Inquiry or Message</h3>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 4px;">Have questions about agency rates, stock availability, or transport dispatch?</p>
+                </div>
+                <form onsubmit="handleEnquiry(event)">
+                    <div class="form-group">
+                        <label>Your Name *</label>
+                        <input type="text" id="enq-name" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Mobile Number *</label>
+                        <input type="tel" id="enq-phone" maxlength="10" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Are You a?</label>
+                        <select id="enq-type">
+                            <option value="Retail Chemist">Retail Chemist Shop</option>
+                            <option value="Hospital / Clinic">Doctor / Clinic</option>
+                            <option value="Distributor">Wholesaler / Distributor</option>
+                            <option value="General Customer">General Customer</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Message / Products Required *</label>
+                        <textarea id="enq-msg" rows="3" placeholder="Specify requirements..." required></textarea>
+                    </div>
+                    <button type="submit" id="btn-enq-submit" class="btn-primary btn-block" style="margin-top: 10px; padding: 12px;">
+                        Send Message ✉️
                     </button>
                 </form>
             </div>
@@ -119,15 +188,116 @@
 
 <footer class="footer">
     <div class="footer-content">
-        <h3>Maa Kripa Pharma</h3>
-        <p>Proprietor: Khushilal Sahu</p>
-        <p>Address: Near Hero Showroom, Narmadapuram</p>
-        <p>Contact: 9407150830 | maakripapharma2023@gmail.com</p>
-        <p>DL No.: <strong>To be added</strong> | GST No.: <strong>To be added</strong></p>
-        <p class="footer-copy">© <span id="year"></span> Maa Kripa Pharma</p>
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p> KHUSHIILAL SAHU</p>
+            <p>Near Hero Showroom,behind mekalsuta book depo , Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
     </div>
 </footer>
 
-<script src="../static/script.js"></script>
+<script src="/static/script.js?v=3.5"></script>
+<script>
+    function switchAuthTab(tab) {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.auth-panel').forEach(p => p.classList.remove('active'));
+
+        if (tab === 'login') {
+            document.querySelectorAll('.auth-tab')[0].classList.add('active');
+            document.getElementById('panel-login').classList.add('active');
+        } else if (tab === 'register') {
+            document.querySelectorAll('.auth-tab')[1].classList.add('active');
+            document.getElementById('panel-register').classList.add('active');
+        } else if (tab === 'enquiry') {
+            document.querySelectorAll('.auth-tab')[2].classList.add('active');
+            document.getElementById('panel-enquiry').classList.add('active');
+        }
+    }
+
+    async function handleLogin(e) {
+        e.preventDefault();
+        const phone = document.getElementById('login-phone').value.trim();
+        const password = document.getElementById('login-pass').value.trim();
+
+        try {
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone, password })
+            });
+            const data = await res.json();
+            if (data.success) {
+                createToast("Login successful!", "success");
+                window.location.href = "/account";
+            } else {
+                createToast(data.message || "Invalid credentials", "error");
+            }
+        } catch (err) {
+            createToast("Server connection error", "error");
+        }
+    }
+
+    async function handleRegister(e) {
+        e.preventDefault();
+        const payload = {
+            shop_name: document.getElementById('reg-shop').value.trim(),
+            owner_name: document.getElementById('reg-owner').value.trim(),
+            phone: document.getElementById('reg-phone').value.trim(),
+            email: document.getElementById('reg-email').value.trim(),
+            dl_number: document.getElementById('reg-dl').value.trim(),
+            gst_number: document.getElementById('reg-gst').value.trim(),
+            address: document.getElementById('reg-addr').value.trim(),
+            password: document.getElementById('reg-pass').value.trim()
+        };
+
+        try {
+            const res = await fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                createToast("Registration successful!", "success");
+                window.location.href = "/account";
+            } else {
+                createToast(data.message || "Registration failed", "error");
+            }
+        } catch (err) {
+            createToast("Server error registering account", "error");
+        }
+    }
+
+    async function handleEnquiry(e) {
+        e.preventDefault();
+        const payload = {
+            name: document.getElementById('enq-name').value.trim(),
+            phone: document.getElementById('enq-phone').value.trim(),
+            user_type: document.getElementById('enq-type').value,
+            message: document.getElementById('enq-msg').value.trim()
+        };
+
+        try {
+            const res = await fetch('/api/enquiries', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+                createToast("Message sent successfully! We will contact you soon.", "success");
+                document.getElementById('enq-msg').value = '';
+            } else {
+                createToast(data.message || "Failed to submit message", "error");
+            }
+        } catch (err) {
+            createToast("Error submitting inquiry", "error");
+        }
+    }
+</script>
 </body>
 </html>

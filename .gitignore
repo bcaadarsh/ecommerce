@@ -1,8 +1,60 @@
+
+# Private configuration
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Database and backups
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+backend_backup/
+
+# Local product uploads
+uploads/
+
+# Node.js and Expo
 node_modules/
-.DS_Store
-*.log
+.expo/
 npm-debug.log*
-.vscode/
-.idea/
+
+# Build files
 dist/
 build/
+
+# Editor settings
+.vscode/
+.idea/
+
+# System files and logs
+.DS_Store
+Thumbs.db
+*.log
+
+# Temporary development backend
+backend_v2.py
+
+# Private data and development files
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite*
+*.xlsx
+.venv/
+__pycache__/
+node_modules/
+.expo/
+.claude/
+uploads/
+backend_backup/
+backend_v2.py
+App.backup.js
+app.pycode

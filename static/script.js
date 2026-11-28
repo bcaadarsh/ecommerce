@@ -1,736 +1,299 @@
-// =======================
-// CART HELPERS (localStorage)
-// =======================
-const CART_KEY = "mkp_cart";
+/* ======================================================================
+   MAA KRIPA PHARMA - CLIENT LOGIC & INTERACTIVITY
+   Modular, Clean, Handcrafted Vanilla ES6 JavaScript
+   Features: Dark Mode, Cart Drawer, Live Search & Chips, Fast Order Placement
+   ====================================================================== */
 
+const CART_KEY = "mkp_cart_items_v2";
+const THEME_KEY = "mkp_theme_pref";
+
+// -----------------------------
+// 1. Theme Controller (Dark/Light)
+// -----------------------------
+function initTheme() {
+    const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+    if (savedTheme === 'dark') {
+        document.body.classList.add('dark-mode');
+    }
+    updateThemeIcon();
+}
+
+function toggleTheme() {
+    document.body.classList.toggle('dark-mode');
+    const isDark = document.body.classList.contains('dark-mode');
+    localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+    updateThemeIcon();
+}
+
+function updateThemeIcon() {
+    const isDark = document.body.classList.contains('dark-mode');
+    const toggleBtns = document.querySelectorAll('.theme-toggle-btn');
+    toggleBtns.forEach(btn => {
+        btn.textContent = isDark ? '☀️' : '🌙';
+        btn.title = isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+    });
+}
+
+// -----------------------------
+// 2. Cart Management Utilities
+// -----------------------------
 function getCart() {
-    const raw = localStorage.getItem(CART_KEY);
-    if (!raw) return [];
     try {
-        return JSON.parse(raw);
-    } catch {
+        const raw = localStorage.getItem(CART_KEY);
+        return raw ? JSON.parse(raw) : [];
+    } catch (e) {
         return [];
     }
 }
 
 function saveCart(cart) {
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
-}
-
-function findCartItem(cart, id) {
-    return cart.find((item) => item.id === id);
-}
-
-function formatMoney(amount) {
-    const num = Number(amount || 0);
-    return num.toFixed(2);
+    updateCartBadge();
+    renderCartDrawer();
 }
 
 function updateCartBadge() {
-    const badge = document.getElementById("cart-count");
-    if (!badge) return;
     const cart = getCart();
-    const totalQty = cart.reduce((sum, item) => sum + (item.qty || 0), 0);
-    badge.textContent = totalQty;
-}
-
-// =======================
-// ADD TO CART (buttons)
-// =======================
-function bindAddToCartButtons() {
-    const buttons = document.querySelectorAll(".add-to-cart");
-    if (!buttons.length) return;
-
-    buttons.forEach((btn) => {
-        // same button par baar-baar event na lage
-        if (btn.dataset.bound === "1") return;
-        btn.dataset.bound = "1";
-
-        btn.addEventListener("click", () => {
-            const id = btn.dataset.id;
-            const name = btn.dataset.name || "Item";
-            const price = parseFloat(btn.dataset.price || "0");
-
-            let cart = getCart();
-            const existing = findCartItem(cart, id);
-
-            if (existing) {
-                existing.qty += 1;
-            } else {
-                cart.push({ id, name, price, qty: 1 });
-            }
-
-            saveCart(cart);
-            updateCartBadge();
-
-            const oldText = btn.textContent;
-            btn.textContent = "Added!";
-            btn.disabled = true;
-            setTimeout(() => {
-                btn.textContent = oldText;
-                btn.disabled = false;
-            }, 600);
-        });
+    const count = cart.reduce((acc, item) => acc + (item.qty || 1), 0);
+    const badges = document.querySelectorAll("#cart-count, .cart-badge");
+    badges.forEach(b => {
+        b.textContent = count;
     });
 }
 
-// =======================
-// MASTER PRODUCT LIST
-// =======================
-// Fields: id, name, pack, mrp, price, category, brand, desc
+function addToCart(product) {
+    const cart = getCart();
+    const existing = cart.find(item => item.id === product.id);
 
-const ALL_PRODUCTS = [
-    // ---------- TABLETS ----------
-    {
-        id: "TAB001",
-        name: "ACEMED-SERA SP",
-        pack: "1×30",
-        mrp: 119,
-        price: 13,
-        category: "tablets",
-        brand: "other",
-        desc: "Serra-based anti-inflammatory tablet."
-    },
-    {
-        id: "TAB002",
-        name: "ACEEPAR-M",
-        pack: "30×2×10",
-        mrp: 94,
-        price: 7.5,
-        category: "tablets",
-        brand: "other",
-        desc: "Pain and inflammation relief tablet."
-    },
-    {
-        id: "TAB003",
-        name: "ACRCLODOL-SP (Medley)",
-        pack: "20×10",
-        mrp: 119.2,
-        price: 12.5,
-        category: "tablets",
-        brand: "medley",
-        desc: "Aceclofenac + Paracetamol + Serratio."
-    },
-    {
-        id: "TAB004",
-        name: "AXI VER-SP (15 Serra)",
-        pack: "20×10",
-        mrp: 130,
-        price: 13,
-        category: "tablets",
-        brand: "other",
-        desc: "Anti-inflammatory with serratiopeptidase."
-    },
-    {
-        id: "TAB005",
-        name: "ACEFEN-PLUS (GPP)",
-        pack: "20×10",
-        mrp: 77,
-        price: 8.5,
-        category: "tablets",
-        brand: "gpp",
-        desc: "Pain relief combination (GPP)."
-    },
-    {
-        id: "TAB006",
-        name: "ALMOX-CV 625 (Alkem)",
-        pack: "1×10",
-        mrp: 204.68,
-        price: 75,
-        category: "tablets",
-        brand: "alkem",
-        desc: "Amoxicillin + Clavulanic acid."
-    },
-    {
-        id: "TAB007",
-        name: "AMOXYCLAV 625 (Abbott)",
-        pack: "1×3×10",
-        mrp: 204.93,
-        price: 90,
-        category: "tablets",
-        brand: "abbott",
-        desc: "Amoxiclav antibiotic tablet."
-    },
-    {
-        id: "TAB008",
-        name: "B-MOX Capsule",
-        pack: "1×20",
-        mrp: 40.2,
-        price: 19,
-        category: "tablets",
-        brand: "other",
-        desc: "Amoxicillin capsule."
-    },
-    {
-        id: "TAB009",
-        name: "C.T.Z Tablet",
-        pack: "1×5×20",
-        mrp: 21,
-        price: 6.5,
-        category: "tablets",
-        brand: "other",
-        desc: "Cetirizine antiallergic tablet."
-    },
-    {
-        id: "TAB010",
-        name: "D Cold Total",
-        pack: "4×6",
-        mrp: 102.8,
-        price: 72,
-        category: "tablets",
-        brand: "other",
-        desc: "Cold-relief combination tablet."
-    },
-
-    // ---------- SYRUP / TONIC ----------
-    {
-        id: "SYP001",
-        name: "ARISTODRYL Syrup",
-        pack: "100 ml",
-        mrp: 129,
-        price: 17,
-        category: "syrup-tonic",
-        brand: "aristo",
-        desc: "Cough & allergy relief syrup."
-    },
-    {
-        id: "SYP002",
-        name: "ARISTO Ventilex",
-        pack: "100 ml",
-        mrp: 124,
-        price: 24,
-        category: "syrup-tonic",
-        brand: "aristo",
-        desc: "Bronchodilator cough syrup."
-    },
-    {
-        id: "SYP003",
-        name: "CETEREST Cold DS (Aristo)",
-        pack: "60 ml",
-        mrp: 90,
-        price: 0,
-        category: "syrup-tonic",
-        brand: "aristo",
-        desc: "Cold & cough syrup (double strength)."
-    },
-    {
-        id: "SYP004",
-        name: "COLDMINE Syrup (Leeford)",
-        pack: "60 ml",
-        mrp: 75,
-        price: 0,
-        category: "syrup-tonic",
-        brand: "other",
-        desc: "Cold relief syrup."
-    },
-    {
-        id: "SYP005",
-        name: "GACINO MPS (Orange/Mint)",
-        pack: "170 ml",
-        mrp: 130,
-        price: 25,
-        category: "syrup-tonic",
-        brand: "other",
-        desc: "Antacid & anti-gas suspension."
-    },
-    {
-        id: "SYP006",
-        name: "HEMPUSHPA (Small)",
-        pack: "170 ml",
-        mrp: 278,
-        price: 205,
-        category: "syrup-tonic",
-        brand: "other",
-        desc: "Female health tonic (small pack)."
-    },
-    {
-        id: "SYP007",
-        name: "SACHI SAHELI",
-        pack: "205 ml",
-        mrp: 215,
-        price: 155,
-        category: "syrup-tonic",
-        brand: "other",
-        desc: "Women’s health tonic."
-    },
-    {
-        id: "SYP008",
-        name: "Cypro-L Syrup (Parth)",
-        pack: "200 ml",
-        mrp: 125,
-        price: 31,
-        category: "syrup-tonic",
-        brand: "other",
-        desc: "Cyproheptadine + Lysine appetite tonic."
-    },
-
-    // ---------- GENERAL / OTC ----------
-    {
-        id: "OTC001",
-        name: "BONNE Bottle (40)",
-        pack: "150 ml",
-        mrp: 40,
-        price: 0,
-        category: "general-otc",
-        brand: "other",
-        desc: "Baby feeding bottle size 40."
-    },
-    {
-        id: "OTC002",
-        name: "BONNE Bottle (50)",
-        pack: "250 ml",
-        mrp: 50,
-        price: 0,
-        category: "general-otc",
-        brand: "other",
-        desc: "Baby feeding bottle size 50."
-    },
-    {
-        id: "OTC003",
-        name: "B-TEX White Ointment",
-        pack: "14 g",
-        mrp: 30,
-        price: 23,
-        category: "general-otc",
-        brand: "other",
-        desc: "Skin ointment for itching."
-    },
-    {
-        id: "OTC004",
-        name: "PET SAFA (Big)",
-        pack: "120 g",
-        mrp: 106,
-        price: 88,
-        category: "general-otc",
-        brand: "other",
-        desc: "Herbal laxative powder (big)."
-    },
-    {
-        id: "OTC005",
-        name: "PET SAFA (Small)",
-        pack: "60 g",
-        mrp: 60,
-        price: 45,
-        category: "general-otc",
-        brand: "other",
-        desc: "Herbal laxative powder (small)."
-    },
-    {
-        id: "OTC006",
-        name: "KAYAM Churna (Big)",
-        pack: "100 g",
-        mrp: 99,
-        price: 82,
-        category: "general-otc",
-        brand: "other",
-        desc: "Laxative powder big pack."
-    },
-    {
-        id: "OTC007",
-        name: "KAYAM Churna (Small)",
-        pack: "50 g",
-        mrp: 55,
-        price: 42,
-        category: "general-otc",
-        brand: "other",
-        desc: "Laxative powder small pack."
-    },
-    {
-        id: "OTC008",
-        name: "VICKS VapoRub 5 ml",
-        pack: "5 ml",
-        mrp: 24,
-        price: 18.5,
-        category: "general-otc",
-        brand: "other",
-        desc: "Cold balm 5 ml."
-    },
-    {
-        id: "OTC009",
-        name: "VICKS VapoRub 10 ml",
-        pack: "10 ml",
-        mrp: 45,
-        price: 37,
-        category: "general-otc",
-        brand: "other",
-        desc: "Cold balm 10 ml."
-    },
-    {
-        id: "OTC010",
-        name: "VICKS BabyRub 10 ml",
-        pack: "10 ml",
-        mrp: 55,
-        price: 43,
-        category: "general-otc",
-        brand: "other",
-        desc: "Gentle rub for babies."
-    },
-
-    // ---------- PAIN RELIEF ----------
-    {
-        id: "PAIN001",
-        name: "ATTACK Gel (GPP)",
-        pack: "30 g",
-        mrp: 114.75,
-        price: 28,
-        category: "pain-relief",
-        brand: "gpp",
-        desc: "Topical pain relief gel."
-    },
-    {
-        id: "PAIN002",
-        name: "SUMO Gel (Alkem)",
-        pack: "15 g",
-        mrp: 66,
-        price: 19.5,
-        category: "pain-relief",
-        brand: "alkem",
-        desc: "Pain relief gel."
-    },
-    {
-        id: "PAIN003",
-        name: "SUMO Spray (Medium)",
-        pack: "35 g",
-        mrp: 136,
-        price: 75,
-        category: "pain-relief",
-        brand: "alkem",
-        desc: "Topical pain relief spray (medium)."
-    },
-    {
-        id: "PAIN004",
-        name: "SUMO Spray (Small)",
-        pack: "20 g",
-        mrp: 90,
-        price: 48,
-        category: "pain-relief",
-        brand: "alkem",
-        desc: "Topical pain relief spray (small)."
-    },
-    {
-        id: "PAIN005",
-        name: "DOLNIC Gel (R.T Pharma)",
-        pack: "30 g",
-        mrp: 105.05,
-        price: 55,
-        category: "pain-relief",
-        brand: "other",
-        desc: "Pain relieving gel."
-    },
-    {
-        id: "PAIN006",
-        name: "OMNI HOT Gel (Cipla)",
-        pack: "15 g",
-        mrp: 43.56,
-        price: 29,
-        category: "pain-relief",
-        brand: "cipla",
-        desc: "Warm analgesic gel."
-    },
-    {
-        id: "PAIN007",
-        name: "NIMULID Strong Gel",
-        pack: "30 g",
-        mrp: 133,
-        price: 110,
-        category: "pain-relief",
-        brand: "other",
-        desc: "Topical nimesulide pain gel."
-    },
-
-    // ---------- GLUCOSE / ORS ----------
-    {
-        id: "ORS001",
-        name: "PROLYTE ORS Liquid",
-        pack: "200 ml",
-        mrp: 29.4,
-        price: 13,
-        category: "glucose-ors",
-        brand: "other",
-        desc: "Ready-to-drink ORS liquid."
-    },
-    {
-        id: "ORS002",
-        name: "ORS Powder (Glenmark)",
-        pack: "30×21.8 g",
-        mrp: 25.29,
-        price: 195,
-        category: "glucose-ors",
-        brand: "glenmark",
-        desc: "ORS powder sachet pack."
-    },
-    {
-        id: "ORS003",
-        name: "MEDWIN ORS",
-        pack: "1×25",
-        mrp: 0,
-        price: 100,
-        category: "glucose-ors",
-        brand: "other",
-        desc: "ORS powder pack of 25."
-    },
-    {
-        id: "ORS004",
-        name: "GLUCOSE-D (Gandhi)",
-        pack: "100 g",
-        mrp: 40,
-        price: 14,
-        category: "glucose-ors",
-        brand: "other",
-        desc: "Glucose-D energy powder."
-    },
-    {
-        id: "ORS005",
-        name: "ENERGIC Powder (Gandhi)",
-        pack: "55 g",
-        mrp: 55,
-        price: 16,
-        category: "glucose-ors",
-        brand: "other",
-        desc: "Energy powder."
-    },
-    {
-        id: "ORS006",
-        name: "DIV Cool Energy",
-        pack: "105 g",
-        mrp: 60,
-        price: 14,
-        category: "glucose-ors",
-        brand: "other",
-        desc: "Flavoured energy drink powder."
-    },
-
-    // ---------- CANDY / LOZENGES ----------
-    {
-        id: "CANDY001",
-        name: "COFSILS Candy",
-        pack: "210 g",
-        mrp: 210,
-        price: 135,
-        category: "candy-lozenges",
-        brand: "other",
-        desc: "Cough soothing candy."
-    },
-    {
-        id: "CANDY002",
-        name: "LARLA Candy Imli Mix (Wings)",
-        pack: "250 g",
-        mrp: 250,
-        price: 180,
-        category: "candy-lozenges",
-        brand: "other",
-        desc: "Imli flavoured candy."
-    },
-    {
-        id: "CANDY003",
-        name: "LARLA Candy Jeera (Wings)",
-        pack: "250 g",
-        mrp: 250,
-        price: 180,
-        category: "candy-lozenges",
-        brand: "other",
-        desc: "Jeera flavoured candy."
-    },
-    {
-        id: "CANDY004",
-        name: "VICKS Candy Cough Drop",
-        pack: "210 g",
-        mrp: 210,
-        price: 175,
-        category: "candy-lozenges",
-        brand: "other",
-        desc: "Cough relief lozenges."
-    },
-
-    // ---------- CONDOMS / SILDENAFIL ----------
-    {
-        id: "COND001",
-        name: "FIRE 100 Tablets (PHSI)",
-        pack: "10×1×4",
-        mrp: 177,
-        price: 560,
-        category: "condoms-sildenafil",
-        brand: "phsi",
-        desc: "Sildenafil 100 mg tablet."
-    },
-    {
-        id: "COND002",
-        name: "ZYGORA FORCE Tablets (GPP)",
-        pack: "20×1×4",
-        mrp: 175,
-        price: 21,
-        category: "condoms-sildenafil",
-        brand: "gpp",
-        desc: "Erectile dysfunction tablet."
-    },
-    {
-        id: "COND003",
-        name: "MANFORCE 100 Tablet (Mankind)",
-        pack: "1×4",
-        mrp: 255,
-        price: 0,
-        category: "condoms-sildenafil",
-        brand: "mankind",
-        desc: "Sildenafil 100 mg tablet."
-    },
-    {
-        id: "COND004",
-        name: "MANFORCE 50 Tablet (Mankind)",
-        pack: "1 pack",
-        mrp: 297,
-        price: 0,
-        category: "condoms-sildenafil",
-        brand: "mankind",
-        desc: "Sildenafil 50 mg tablet."
-    },
-    {
-        id: "COND005",
-        name: "MOODS Dotted (10)",
-        pack: "1×10",
-        mrp: 100,
-        price: 50,
-        category: "condoms-sildenafil",
-        brand: "other",
-        desc: "Dotted condoms pack of 10."
-    },
-    {
-        id: "COND006",
-        name: "KAMASUTRA Dotted (Flavoured)",
-        pack: "1×3",
-        mrp: 30,
-        price: 14,
-        category: "condoms-sildenafil",
-        brand: "other",
-        desc: "Flavoured dotted condoms."
-    },
-    {
-        id: "COND007",
-        name: "MANFORCE Extra Dotted",
-        pack: "1×3",
-        mrp: 20,
-        price: 12.75,
-        category: "condoms-sildenafil",
-        brand: "mankind",
-        desc: "Extra dotted condoms."
+    if (existing) {
+        existing.qty += 1;
+    } else {
+        cart.push({
+            id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            pack: product.pack || '',
+            qty: 1
+        });
     }
-];
 
-// =======================
-// HOME PAGE: FEATURED PRODUCTS
-// =======================
-function renderHomeFeatured() {
-    const container = document.getElementById("home-featured");
+    saveCart(cart);
+    createToast(`Added "${product.name}" to cart!`, "success");
+}
+
+function changeItemQty(id, delta) {
+    const cart = getCart();
+    const item = cart.find(p => p.id === id);
+    if (!item) return;
+
+    item.qty += delta;
+    if (item.qty <= 0) {
+        removeFromCart(id);
+        return;
+    }
+
+    saveCart(cart);
+    if (document.body.dataset.page === "cart") {
+        renderCartPage();
+    }
+}
+
+function removeFromCart(id) {
+    let cart = getCart();
+    cart = cart.filter(item => item.id !== id);
+    saveCart(cart);
+    createToast("Item removed from cart", "info");
+
+    if (document.body.dataset.page === "cart") {
+        renderCartPage();
+    }
+}
+
+function formatMoney(amount) {
+    return Number(amount || 0).toFixed(2);
+}
+
+// -----------------------------
+// 3. Slide-over Cart Drawer
+// -----------------------------
+function createCartDrawerElements() {
+    if (document.getElementById("global-cart-drawer")) return;
+
+    const drawerHTML = `
+        <div id="cart-drawer-backdrop" class="cart-drawer-backdrop" onclick="closeCartDrawer()"></div>
+        <div id="global-cart-drawer" class="cart-drawer">
+            <div class="drawer-head">
+                <h3>🛍️ Your Cart Drawer</h3>
+                <button class="drawer-close-btn" onclick="closeCartDrawer()">&times;</button>
+            </div>
+            <div id="drawer-items" class="drawer-items-list">
+                <!-- Populated via script -->
+            </div>
+            <div class="drawer-footer">
+                <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px;">
+                    <span>Subtotal:</span>
+                    <span>₹<span id="drawer-subtotal">0.00</span></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;color:var(--text-muted);font-size:0.88rem;margin-bottom:14px;">
+                    <span>GST (12%):</span>
+                    <span>₹<span id="drawer-gst">0.00</span></span>
+                </div>
+                <div style="display:flex;justify-content:space-between;font-weight:900;font-size:1.15rem;color:var(--text-heading);margin-bottom:18px;">
+                    <span>Grand Total:</span>
+                    <span>₹<span id="drawer-grandtotal">0.00</span></span>
+                </div>
+                <div style="display:flex;gap:10px;">
+                    <a href="/cart" class="btn-primary btn-block" style="padding:12px;">Checkout Now →</a>
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', drawerHTML);
+}
+
+function openCartDrawer() {
+    createCartDrawerElements();
+    document.getElementById("cart-drawer-backdrop").classList.add("active");
+    document.getElementById("global-cart-drawer").classList.add("active");
+    renderCartDrawer();
+}
+
+function closeCartDrawer() {
+    const backdrop = document.getElementById("cart-drawer-backdrop");
+    const drawer = document.getElementById("global-cart-drawer");
+    if (backdrop) backdrop.classList.remove("active");
+    if (drawer) drawer.classList.remove("active");
+}
+
+function renderCartDrawer() {
+    const container = document.getElementById("drawer-items");
     if (!container) return;
 
-    const featured = ALL_PRODUCTS.slice(0, 8);
-
-    container.innerHTML = "";
-    featured.forEach((p) => {
-        const card = document.createElement("article");
-        card.className = "product-card";
-        card.innerHTML = `
-            <div class="product-info">
-                <h3>${p.name}</h3>
-                <p class="product-pack">Pack: ${p.pack || "-"}</p>
-                <p class="product-price">Dealer Rate: ₹${formatMoney(p.price)}</p>
+    const cart = getCart();
+    if (!cart.length) {
+        container.innerHTML = `
+            <div style="text-align:center;padding:30px 10px;color:var(--text-muted);">
+                <p>Your cart is empty.</p>
+                <a href="/products" style="color:var(--primary);font-weight:700;display:inline-block;margin-top:8px;">Browse Products</a>
             </div>
-            <button
-                class="btn-primary add-to-cart"
-                data-id="${p.id}"
-                data-name="${p.name}"
-                data-price="${p.price || 0}"
-            >
-                Add to Cart
-            </button>
         `;
-        container.appendChild(card);
-    });
+        document.getElementById("drawer-subtotal").textContent = "0.00";
+        document.getElementById("drawer-gst").textContent = "0.00";
+        document.getElementById("drawer-grandtotal").textContent = "0.00";
+        return;
+    }
 
-    bindAddToCartButtons();
+    let subtotal = 0;
+    container.innerHTML = cart.map(item => {
+        const lineTotal = item.price * item.qty;
+        subtotal += lineTotal;
+
+        return `
+            <div class="drawer-item-row">
+                <div style="flex:1;padding-right:10px;">
+                    <b style="font-size:0.92rem;color:var(--text-heading);display:block;">${item.name}</b>
+                    <small style="color:var(--text-muted);">₹${formatMoney(item.price)} × ${item.qty}</small>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button onclick="changeItemQty('${item.id}', -1)" style="padding:2px 8px;background:var(--bg-surface);border:1px solid var(--border-light);border-radius:4px;font-weight:bold;">-</button>
+                    <span style="font-weight:700;font-size:0.9rem;">${item.qty}</span>
+                    <button onclick="changeItemQty('${item.id}', 1)" style="padding:2px 8px;background:var(--bg-surface);border:1px solid var(--border-light);border-radius:4px;font-weight:bold;">+</button>
+                    <button onclick="removeFromCart('${item.id}')" style="background:none;border:none;color:#ef4444;cursor:pointer;margin-left:4px;">🗑️</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    const gst = subtotal * 0.12;
+    const total = subtotal + gst;
+    document.getElementById("drawer-subtotal").textContent = formatMoney(subtotal);
+    document.getElementById("drawer-gst").textContent = formatMoney(gst);
+    document.getElementById("drawer-grandtotal").textContent = formatMoney(total);
 }
 
-// =======================
-// HERO SLIDER
-// =======================
-function initHeroSlider() {
-    const slides = document.querySelectorAll(".hero-slide");
-    if (!slides.length) return;
-
-    let index = 0;
-    slides[index].classList.add("active");
-
-    setInterval(() => {
-        slides[index].classList.remove("active");
-        index = (index + 1) % slides.length;
-        slides[index].classList.add("active");
-    }, 4000);
-}
-
-// =======================
-// PRODUCTS PAGE
-// =======================
-function initProductsPage() {
+// -----------------------------
+// 4. Products Catalog Page
+// -----------------------------
+async function initProductsPage() {
     const container = document.getElementById("product-list");
     if (!container) return;
 
     const searchInput = document.getElementById("search-input");
     const categoryFilter = document.getElementById("category-filter");
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialCategory = urlParams.get('category');
+    if (initialCategory && categoryFilter) {
+        categoryFilter.value = initialCategory;
+    }
+
+    let allProducts = [];
+
+    try {
+        const res = await fetch('/api/products?category=all');
+        const data = await res.json();
+        if (data.success && data.products) {
+            allProducts = data.products;
+        }
+    } catch (err) {
+        console.warn("API load error", err);
+    }
+
     function renderProducts() {
-        const searchTerm = (searchInput?.value || "").toLowerCase().trim();
-        const category = categoryFilter?.value || "all";
+        const query = (searchInput?.value || "").toLowerCase().trim();
+        const cat = categoryFilter?.value || "all";
 
-        const filtered = ALL_PRODUCTS.filter((p) => {
-            const matchesCategory =
-                category === "all" ? true : p.category === category;
-
-            const text = (
-                p.name +
-                " " +
-                (p.desc || "") +
-                " " +
-                (p.pack || "")
-            ).toLowerCase();
-            const matchesSearch = searchTerm ? text.includes(searchTerm) : true;
-
-            return matchesCategory && matchesSearch;
+        const filtered = allProducts.filter(p => {
+            const matchesCat = (cat === "all") || (p.category === cat);
+            const text = ((p.name || "") + " " + (p.description || "") + " " + (p.pack || "")).toLowerCase();
+            const matchesQuery = query ? text.includes(query) : true;
+            return matchesCat && matchesQuery;
         });
 
         if (!filtered.length) {
-            container.innerHTML =
-                `<p style="color:#6b7280;font-size:0.9rem;grid-column:1/-1;text-align:center;">
-                    No products found. Try a different keyword or category.
-                 </p>`;
+            container.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-muted);">
+                    <p style="font-size: 16px;">No medicines found matching your filter.</p>
+                </div>
+            `;
             return;
         }
 
-        container.innerHTML = "";
-        filtered.forEach((p) => {
-            const card = document.createElement("article");
-            card.className = "product-card";
+        container.innerHTML = filtered.map(p => {
+            let marginBadge = "";
+            if (p.mrp && p.price && p.mrp > p.price) {
+                const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+                if (discount > 5) {
+                    marginBadge = `<span style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 9999px;">${discount}% MARGIN</span>`;
+                }
+            }
 
-            const mrpText = p.mrp ? `MRP: ₹${formatMoney(p.mrp)}` : "";
-            const dealerText = p.price ? `Dealer Rate: ₹${formatMoney(p.price)}` : "";
-
-            card.innerHTML = `
-                <div class="product-info">
-                    <h3>${p.name}</h3>
-                    <p class="product-pack">Pack: ${p.pack || "-"}</p>
-                    <p class="product-desc">${p.desc || ""}</p>
-                    <p class="product-pack">${mrpText}</p>
-                    <p class="product-price">${dealerText}</p>
-                </div>
-                <button
-                    class="btn-primary add-to-cart"
-                    data-id="${p.id}"
-                    data-name="${p.name}"
-                    data-price="${p.price || 0}"
-                >
-                    Add to Cart
-                </button>
+            return `
+                <article class="product-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                        <span class="product-tag tag-blue">${p.category}</span>
+                        ${marginBadge}
+                    </div>
+                    <div class="product-info">
+                        <h3>${p.name}</h3>
+                        <p class="product-pack">Pack: <b>${p.pack || '-'}</b></p>
+                        <p class="product-desc">${p.description || ''}</p>
+                        <div class="product-pricing-box">
+                            <span class="product-price">₹${formatMoney(p.price)}</span>
+                            ${p.mrp ? `<span class="product-mrp">₹${formatMoney(p.mrp)}</span>` : ''}
+                        </div>
+                    </div>
+                    <button 
+                        class="btn-primary add-to-cart"
+                        data-id="${p.id}"
+                        data-name="${p.name}"
+                        data-price="${p.price}"
+                        data-pack="${p.pack || ''}">
+                        + Add to Cart
+                    </button>
+                </article>
             `;
-            container.appendChild(card);
-        });
+        }).join('');
 
         bindAddToCartButtons();
     }
@@ -741,16 +304,85 @@ function initProductsPage() {
     renderProducts();
 }
 
-// =======================
-// CART PAGE
-// =======================
+function bindAddToCartButtons() {
+    document.querySelectorAll(".add-to-cart").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const product = {
+                id: btn.dataset.id,
+                name: btn.dataset.name,
+                price: parseFloat(btn.dataset.price),
+                pack: btn.dataset.pack || ''
+            };
+            addToCart(product);
+        });
+    });
+}
+
+// -----------------------------
+// 5. Home Page Featured Products
+// -----------------------------
+async function renderHomeFeatured() {
+    const container = document.getElementById("home-featured");
+    if (!container) return;
+
+    let featured = [];
+    try {
+        const res = await fetch('/api/products?category=all');
+        const data = await res.json();
+        if (data.success && data.products) {
+            featured = data.products.slice(0, 8);
+        }
+    } catch (err) {
+        console.warn(err);
+    }
+
+    if (!featured.length) return;
+
+    container.innerHTML = featured.map(p => {
+        let marginBadge = "";
+        if (p.mrp && p.price && p.mrp > p.price) {
+            const discount = Math.round(((p.mrp - p.price) / p.mrp) * 100);
+            if (discount > 5) {
+                marginBadge = `<span style="background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 800; padding: 2px 8px; border-radius: 9999px;">${discount}% MARGIN</span>`;
+            }
+        }
+
+        return `
+            <article class="product-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <span class="product-tag tag-blue">${p.category}</span>
+                    ${marginBadge}
+                </div>
+                <div class="product-info">
+                    <h3>${p.name}</h3>
+                    <p class="product-pack">Pack: <b>${p.pack || '-'}</b></p>
+                    <div class="product-pricing-box">
+                        <span class="product-price">₹${formatMoney(p.price)}</span>
+                        ${p.mrp ? `<span class="product-mrp">₹${formatMoney(p.mrp)}</span>` : ''}
+                    </div>
+                </div>
+                <button 
+                    class="btn-primary add-to-cart"
+                    data-id="${p.id}"
+                    data-name="${p.name}"
+                    data-price="${p.price}"
+                    data-pack="${p.pack || ''}">
+                    + Add to Cart
+                </button>
+            </article>
+        `;
+    }).join('');
+
+    bindAddToCartButtons();
+}
+
+// -----------------------------
+// 6. Cart Page Rendering
+// -----------------------------
 function renderCartPage() {
     const tbody = document.getElementById("cart-items");
     const emptyBox = document.getElementById("cart-empty");
     const wrapper = document.getElementById("cart-wrapper");
-    const subtotalEl = document.getElementById("summary-subtotal");
-    const gstEl = document.getElementById("summary-gst");
-    const totalEl = document.getElementById("summary-total");
 
     if (!tbody || !emptyBox || !wrapper) return;
 
@@ -759,160 +391,114 @@ function renderCartPage() {
     if (!cart.length) {
         emptyBox.classList.remove("hidden");
         wrapper.classList.add("hidden");
-        updateCartBadge();
         return;
-    } else {
-        emptyBox.classList.add("hidden");
-        wrapper.classList.remove("hidden");
     }
 
-    tbody.innerHTML = "";
+    emptyBox.classList.add("hidden");
+    wrapper.classList.remove("hidden");
+
     let subtotal = 0;
 
-    cart.forEach((item) => {
-        const row = document.createElement("tr");
-        const itemSubtotal = (item.price || 0) * (item.qty || 0);
-        subtotal += itemSubtotal;
+    tbody.innerHTML = cart.map(item => {
+        const lineTotal = item.price * item.qty;
+        subtotal += lineTotal;
 
-        row.innerHTML = `
-            <td><span class="cart-product-name">${item.name}</span></td>
-            <td>${formatMoney(item.price)}</td>
-            <td>
-                <input
-                    type="number"
-                    min="1"
-                    class="cart-qty-input"
-                    data-id="${item.id}"
-                    value="${item.qty}"
-                />
-            </td>
-            <td>${formatMoney(itemSubtotal)}</td>
-            <td>
-                <button class="btn-remove" data-id="${item.id}">Remove</button>
-            </td>
+        return `
+            <tr>
+                <td>
+                    <b>${item.name}</b><br>
+                    <small style="color:var(--text-muted);">${item.pack ? 'Pack: ' + item.pack : ''}</small>
+                </td>
+                <td>₹${formatMoney(item.price)}</td>
+                <td>
+                    <div style="display:inline-flex;align-items:center;gap:6px;">
+                        <button onclick="changeItemQty('${item.id}', -1)" style="padding:4px 10px;background:var(--bg-surface-subtle);border:1px solid var(--border-light);border-radius:4px;font-weight:bold;">-</button>
+                        <span style="font-weight:700;min-width:20px;text-align:center;">${item.qty}</span>
+                        <button onclick="changeItemQty('${item.id}', 1)" style="padding:4px 10px;background:var(--bg-surface-subtle);border:1px solid var(--border-light);border-radius:4px;font-weight:bold;">+</button>
+                    </div>
+                </td>
+                <td><b>₹${formatMoney(lineTotal)}</b></td>
+                <td>
+                    <button onclick="removeFromCart('${item.id}')" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px;">🗑️</button>
+                </td>
+            </tr>
         `;
-        tbody.appendChild(row);
-    });
+    }).join('');
 
     const gst = subtotal * 0.12;
     const total = subtotal + gst;
 
-    if (subtotalEl) subtotalEl.textContent = formatMoney(subtotal);
-    if (gstEl) gstEl.textContent = formatMoney(gst);
-    if (totalEl) totalEl.textContent = formatMoney(total);
-
-    // Qty change
-    document.querySelectorAll(".cart-qty-input").forEach((input) => {
-        input.addEventListener("input", () => {
-            const id = input.dataset.id;
-            let val = parseInt(input.value || "1", 10);
-            if (isNaN(val) || val < 1) val = 1;
-            input.value = val;
-
-            const cart = getCart();
-            const item = findCartItem(cart, id);
-            if (item) {
-                item.qty = val;
-                saveCart(cart);
-                renderCartPage();
-                updateCartBadge();
-            }
-        });
-    });
-
-    // Remove buttons
-    document.querySelectorAll(".btn-remove").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const id = btn.dataset.id;
-            const cart = getCart().filter((it) => it.id !== id);
-            saveCart(cart);
-            updateCartBadge();
-            renderCartPage();
-        });
-    });
+    document.getElementById("summary-subtotal").textContent = formatMoney(subtotal);
+    document.getElementById("summary-gst").textContent = formatMoney(gst);
+    document.getElementById("summary-total").textContent = formatMoney(total);
 }
 
-// WhatsApp based checkout
-function initCheckoutButton() {
-    const btn = document.getElementById("btn-checkout");
-    if (!btn) return;
-
-    btn.addEventListener("click", () => {
-        const cart = getCart();
-        if (!cart.length) {
-            alert("Your cart is empty!");
-            return;
-        }
-
-        const shopNameInput = document.getElementById("shop-name");
-        const shopPhoneInput = document.getElementById("shop-phone");
-
-        const shopName = shopNameInput?.value.trim() || "Not provided";
-        const shopPhone = shopPhoneInput?.value.trim() || "Not provided";
-
-        let message = "New Order Request - Maa Kripa Pharma\n\n";
-        message += "Medical / Shop: " + shopName + "\n";
-        message += "Mobile: " + shopPhone + "\n\n";
-        message += "Items:\n";
-
-        let subtotal = 0;
-        cart.forEach((item, index) => {
-            const qty = item.qty || 0;
-            const lineTotal = (item.price || 0) * qty;
-            subtotal += lineTotal;
-
-            message +=
-                (index + 1) +
-                ") " +
-                item.name +
-                " x " +
-                qty +
-                " = ₹" +
-                formatMoney(lineTotal) +
-                "\n";
-        });
-
-        const gst = subtotal * 0.12;
-        const total = subtotal + gst;
-
-        message += "\nSubtotal: ₹" + formatMoney(subtotal);
-        message += "\nApprox GST (12%): ₹" + formatMoney(gst);
-        message += "\nTotal (approx): ₹" + formatMoney(total);
-        message += "\n\nPlease confirm invoice & delivery.";
-
-        const phone = "919407150830"; // 91 + 9407150830
-        const url =
-            "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
-
-        window.open(url, "_blank");
-    });
-}
-
-// =======================
-// COMMON
-// =======================
-function setYearInFooter() {
-    const yearSpans = document.querySelectorAll("#year");
-    const year = new Date().getFullYear();
-    yearSpans.forEach((el) => (el.textContent = year));
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-    updateCartBadge();
-    setYearInFooter();
-
-    const page = document.body.dataset.page;
-
-    if (page === "home") {
-        renderHomeFeatured();
-        initHeroSlider();
-    } else if (page === "products") {
-        initProductsPage();
-    } else if (page === "cart") {
-        renderCartPage();
-        initCheckoutButton();
+// -----------------------------
+// 7. Toast Alerts
+// -----------------------------
+function createToast(message, type = "info") {
+    let container = document.getElementById("toast-container");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "toast-container";
+        container.style.cssText = "position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:10px;z-index:999999;";
+        document.body.appendChild(container);
     }
 
-    // safety: agar kisi bhi page par static Add to Cart button ho
-    bindAddToCartButtons();
+    const toast = document.createElement("div");
+    toast.textContent = message;
+    toast.style.cssText = `
+        background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#0284c7'};
+        color: #ffffff;
+        padding: 12px 20px;
+        border-radius: 8px;
+        font-weight: 700;
+        font-size: 0.9rem;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+        animation: toastIn 0.3s ease;
+    `;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+    }, 2800);
+}
+
+// -----------------------------
+// 8. Auth State in Navigation
+// -----------------------------
+async function updateNavAuthState() {
+    try {
+        const res = await fetch('/api/auth/current-user');
+        const data = await res.json();
+        const authLink = document.getElementById('nav-auth-link');
+        if (authLink) {
+            if (data.authenticated && data.user) {
+                authLink.textContent = `👤 ${data.user.shop_name || 'My Account'}`;
+                authLink.href = "/account";
+            } else {
+                authLink.textContent = "Login / Register";
+                authLink.href = "/login";
+            }
+        }
+    } catch (err) {}
+}
+
+// -----------------------------
+// DOM Ready Lifecycle
+// -----------------------------
+document.addEventListener("DOMContentLoaded", () => {
+    initTheme();
+    updateCartBadge();
+    updateNavAuthState();
+
+    const yearEl = document.getElementById("year");
+    if (yearEl) yearEl.textContent = new Date().getFullYear();
+
+    const page = document.body.dataset.page;
+    if (page === "home") renderHomeFeatured();
+    if (page === "products") initProductsPage();
+    if (page === "cart") renderCartPage();
 });

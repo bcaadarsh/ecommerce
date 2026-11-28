@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Maa Kripa Pharma - Wholesale Pharmacy & B2B Partner</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.5" />
+</head>
+<body data-page="home">
+
+<header class="header">
+    <div class="logo">
+        <span class="logo-pill">MK</span>
+        <div class="logo-text">
+            <h1>Maa Kripa Pharma</h1>
+            <p>B2B Medicine Wholesale Partner</p>
+        </div>
+    <nav class="nav">
+        <a href="/" class="active">Home</a>
+        <a href="/products">All Products</a>
+        <a href="javascript:void(0)" onclick="openCartDrawer()" class="cart-link">
+            Cart
+            <span id="cart-count" class="cart-badge">0</span>
+        </a>
+        <a href="/track">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/login" id="nav-auth-link">Login / Register</a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
+    </nav>
+</header>
+
+<main>
+    <!-- HERO BANNER -->
+    <section class="hero">
+        <div class="hero-content">
+            <h2>Direct Wholesale Pharmacy Supply for Retail Chemists</h2>
+            <p>
+                Order authentic branded tablets, syrups, antibiotics & OTC healthcare supplies in bulk at genuine dealer rates. Fast local transport dispatch & compliant GST invoicing.
+            </p>
+            <div class="hero-actions">
+                <a href="/products" class="btn-primary">Browse 40+ Rate List →</a>
+                <a href="/track" class="btn-secondary">📍 Track Order Live</a>
+            </div>
+            <ul class="hero-highlights">
+                <li>✔ 100% Genuine Branded Pharma</li>
+                <li>✔ Direct Distributor Margins</li>
+                <li>✔ GST Tax Invoice on Dispatch</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- METRIC STATS STRIP -->
+    <section class="stats-strip">
+        <div class="stats-strip-card">
+            <div class="stats-strip-icon">🏬</div>
+            <div class="stats-strip-info">
+                <h4>500+</h4>
+                <p>Retail Chemist Partners</p>
+            </div>
+        </div>
+        <div class="stats-strip-card">
+            <div class="stats-strip-icon">💊</div>
+            <div class="stats-strip-info">
+                <h4>40+</h4>
+                <p>Wholesale Rate List Items</p>
+            </div>
+        </div>
+        <div class="stats-strip-card">
+            <div class="stats-strip-icon">⚡</div>
+            <div class="stats-strip-info">
+                <h4>Same Day</h4>
+                <p>Order Packing & Dispatch</p>
+            </div>
+        </div>
+        <div class="stats-strip-card">
+            <div class="stats-strip-icon">📜</div>
+            <div class="stats-strip-info">
+                <h4>100% GST</h4>
+                <p>Compliant Tax Invoices</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- EXPLORE CATEGORIES -->
+    <section class="section">
+        <div class="section-header">
+            <h2>Explore Medicine Categories</h2>
+            <p>Select a category to view specialized formulations, pack sizes, and wholesale dealer rates.</p>
+        </div>
+        <div class="category-grid">
+            <a href="/products?category=tablets" class="category-card">
+                <div class="category-icon">💊</div>
+                <h3>Tablets & Capsules</h3>
+                <p>Antibiotics, NSAIDs, Paracetamol & Cold combinations</p>
+            </a>
+            <a href="/products?category=syrup-tonic" class="category-card">
+                <div class="category-icon">🧪</div>
+                <h3>Syrups & Tonics</h3>
+                <p>Cough formulas, appetite stimulants, female tonics</p>
+            </a>
+            <a href="/products?category=pain-relief" class="category-card">
+                <div class="category-icon">🩹</div>
+                <h3>Pain Relief Gels & Sprays</h3>
+                <p>Topical analgesic sprays, sumo gels, herbal ointments</p>
+            </a>
+            <a href="/products?category=glucose-ors" class="category-card">
+                <div class="category-icon">⚡</div>
+                <h3>Glucose & ORS</h3>
+                <p>Prolyte liquids, energy drinks, electrolytes</p>
+            </a>
+            <a href="/products?category=general-otc" class="category-card">
+                <div class="category-icon">🌿</div>
+                <h3>General & OTC Care</h3>
+                <p>Pet Safa, Kayam Churna, Vicks, Baby Feeding bottles</p>
+            </a>
+            <a href="/products?category=candy-lozenges" class="category-card">
+                <div class="category-icon">🍬</div>
+                <h3>Candies & Lozenges</h3>
+                <p>Cofsils, Vicks Cough Drops, Imli & Jeera Lozenges</p>
+            </a>
+        </div>
+    </section>
+
+    <!-- FEATURED MEDICINES -->
+    <section class="section">
+        <div class="section-header">
+            <h2>Featured Dealer Rates</h2>
+            <p>Popular high-margin pharmaceutical products ready for immediate dispatch.</p>
+        </div>
+        <div id="home-featured" class="product-grid">
+            <!-- Populated via script.js -->
+        </div>
+        <div style="text-align: center; margin-top: 35px;">
+            <a href="/products" class="btn-primary" style="padding: 14px 32px; font-size: 1rem;">
+                View All Wholesale Products →
+            </a>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="footer-content">
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="/static/script.js?v=3.5"></script>
+</body>
+</html>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.0">
+    <style>
+        .admin-layout {
+            padding: 30px 20px 60px;
+            max-width: var(--container-width);
+            margin: 0 auto;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 28px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            background: var(--bg-surface);
+            padding: 24px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
+            border-left: 4px solid var(--primary);
+        }
+
+        .stat-card.stat-green { border-left-color: var(--accent-emerald); }
+        .stat-card.stat-amber { border-left-color: var(--accent-amber); }
+        .stat-card.stat-purple { border-left-color: #8b5cf6; }
+
+        .stat-card span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card h3 {
+            font-size: 1.8rem;
+            color: var(--text-heading);
+            margin-top: 6px;
+            font-weight: 900;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid var(--border-light);
+            margin-bottom: 30px;
+        }
+
+        .tab-btn {
+            padding: 12px 22px;
+            background: transparent;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: rgba(2, 132, 199, 0.05);
+            border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+        }
+
+        .admin-card {
+            background: var(--bg-surface);
+            border-radius: var(--radius-md);
+            padding: 28px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
+            margin-bottom: 30px;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.92rem;
+        }
+
+        .admin-table th {
+            background: #f8fafc;
+            color: #475569;
+            text-align: left;
+            padding: 14px 16px;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .admin-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-light);
+            color: var(--text-heading);
+        }
+
+        .admin-table tr:hover {
+            background: #f8fafc;
+        }
+
+        .status-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: var(--radius-full);
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .status-placed { background: #fef3c7; color: #b45309; }
+        .status-packed { background: #e0f2fe; color: #0369a1; }
+        .status-dispatched { background: #f3e8ff; color: #7e22ce; }
+        .status-delivered { background: #dcfce7; color: #15803d; }
+
+        .btn-action {
+            padding: 7px 14px;
+            border-radius: var(--radius-sm);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: var(--transition);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-pack { background: var(--gradient-brand); color: #fff; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.3); }
+        .btn-pack:hover { transform: translateY(-1px); }
+
+        .btn-dispatch { background: #8b5cf6; color: #fff; }
+        .btn-dispatch:hover { background: #7c3aed; }
+
+        .btn-deliver { background: var(--accent-emerald); color: #fff; }
+        .btn-deliver:hover { background: #059669; }
+
+        .btn-inv { background: #f1f5f9; color: var(--text-heading); border: 1px solid var(--border-light); }
+        .btn-inv:hover { background: #e2e8f0; }
+
+        .modal-backdrop {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 99999;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            width: 90%;
+            max-width: 580px;
+            border-radius: var(--radius-lg);
+            padding: 30px;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+    </style>
+</head>
+<body data-page="admin">
+
+    <header class="header">
+        <div class="logo">
+            <span class="logo-pill">MK</span>
+            <div class="logo-text">
+                <h1>Maa Kripa Pharma</h1>
+                <p>Admin Operations Console</p>
+            </div>
+        </div>
+        <nav class="nav">
+            <a href="/">View Store</a>
+            <a href="/products">Products</a>
+            <a href="/track">Track Order</a>
+            <a href="/admin" class="active">Admin Dashboard</a>
+        </nav>
+    </header>
+
+    <main class="admin-layout">
+        <div class="admin-header">
+            <div>
+                <h2>Pharmacy Management Dashboard</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 4px;">Process orders, generate GST tax invoices, manage inventory rate lists, and handle chemist enquiries.</p>
+            </div>
+            <button onclick="loadAdminData()" class="btn-action btn-inv" style="padding: 10px 18px; font-size: 0.9rem;">
+                🔄 Refresh Live Data
+            </button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span>Total Orders</span>
+                <h3 id="stat-total-orders">0</h3>
+            </div>
+            <div class="stat-card stat-amber">
+                <span>Pending Orders</span>
+                <h3 id="stat-pending-orders">0</h3>
+            </div>
+            <div class="stat-card stat-green">
+                <span>Total Sales Value</span>
+                <h3 id="stat-total-sales">₹0.00</h3>
+            </div>
+            <div class="stat-card stat-purple">
+                <span>Customer Inquiries</span>
+                <h3 id="stat-enquiries">0</h3>
+            </div>
+        </div>
+
+        <div class="admin-tabs">
+            <button class="tab-btn active" onclick="switchTab('orders')">📦 Orders & Tax Invoices</button>
+            <button class="tab-btn" onclick="switchTab('products')">💊 Product Inventory</button>
+            <button class="tab-btn" onclick="switchTab('enquiries')">💬 Customer Inquiries</button>
+        </div>
+
+        <!-- Tab 1: Orders -->
+        <section id="tab-orders" class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+                <h3>Customer Orders</h3>
+                <input type="text" id="order-search" placeholder="Search by Shop / Order ID..." 
+                       style="padding: 8px 14px; border: 1.5px solid var(--border-light); border-radius: var(--radius-sm); font-size: 0.9rem; width: 250px;"
+                       oninput="filterOrders()">
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Shop / Chemist</th>
+                            <th>Contact</th>
+                            <th>Total (₹)</th>
+                            <th>Status</th>
+                            <th>Invoice</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-table-body">
+                        <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading orders...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 2: Products -->
+        <section id="tab-products" class="admin-card" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; flex-wrap: wrap; gap: 12px;">
+                <h3>Product Rate List & Stock</h3>
+                <button onclick="openAddProductModal()" class="btn-action btn-pack" style="padding: 10px 18px; font-size: 0.9rem;">
+                    + Add New Product
+                </button>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Name</th>
+                            <th>Pack</th>
+                            <th>Category</th>
+                            <th>MRP (₹)</th>
+                            <th>Dealer Price (₹)</th>
+                            <th>Stock</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table-body">
+                        <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading products...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tab 3: Enquiries -->
+        <section id="tab-enquiries" class="admin-card" style="display: none;">
+            <div style="margin-bottom: 20px;">
+                <h3>Customer Messages & Feedback</h3>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Email</th>
+                            <th>Type</th>
+                            <th>Message</th>
+                        </tr>
+                    </thead>
+                    <tbody id="enquiries-table-body">
+                        <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading inquiries...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Product Modal -->
+    <div id="product-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="modal-title">Add New Product</h3>
+                <button onclick="closeProductModal()" style="border:none;background:none;font-size:24px;cursor:pointer;color:var(--text-muted);">&times;</button>
+            </div>
+            <form id="product-form" onsubmit="saveProduct(event)">
+                <div class="form-group">
+                    <label>Product ID (e.g. TAB099)</label>
+                    <input type="text" id="prod-id" required>
+                </div>
+                <div class="form-group">
+                    <label>Product Name</label>
+                    <input type="text" id="prod-name" required>
+                </div>
+                <div class="form-row-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Pack Size</label>
+                        <input type="text" id="prod-pack" placeholder="e.g. 10x10">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Category</label>
+                        <select id="prod-cat">
+                            <option value="tablets">Tablets</option>
+                            <option value="syrup-tonic">Syrups / Tonics</option>
+                            <option value="general-otc">General / OTC</option>
+                            <option value="pain-relief">Pain Relief</option>
+                            <option value="glucose-ors">Glucose / ORS</option>
+                            <option value="candy-lozenges">Candy / Lozenges</option>
+                            <option value="condoms-sildenafil">Condoms / Special</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>MRP (₹)</label>
+                        <input type="number" step="0.01" id="prod-mrp">
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>Dealer Rate (₹)</label>
+                        <input type="number" step="0.01" id="prod-price" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="prod-desc" rows="2"></textarea>
+                </div>
+                <button type="submit" class="btn-primary btn-block" style="padding: 12px; margin-top: 8px;">
+                    Save Product to Database
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Order Items Detail Modal -->
+    <div id="order-detail-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h3 id="order-modal-title">Order Details</h3>
+                <button onclick="closeOrderDetailModal()" style="border:none;background:none;font-size:24px;cursor:pointer;color:var(--text-muted);">&times;</button>
+            </div>
+            <div id="order-modal-content"></div>
+        </div>
+    </div>
+
+    <script src="/static/script.js?v=3.0"></script>
+    <script>
+        let allOrdersList = [];
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.admin-card').forEach(c => c.style.display = 'none');
+
+            if (tabName === 'orders') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+                document.getElementById('tab-orders').style.display = 'block';
+            } else if (tabName === 'products') {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+                document.getElementById('tab-products').style.display = 'block';
+                loadAdminProducts();
+            } else if (tabName === 'enquiries') {
+                document.querySelectorAll('.tab-btn')[2].classList.add('active');
+                document.getElementById('tab-enquiries').style.display = 'block';
+                loadAdminEnquiries();
+            }
+        }
+
+        async function loadAdminData() {
+            try {
+                const res = await fetch('/api/admin/orders');
+                const data = await res.json();
+                if (data.success) {
+                    allOrdersList = data.orders;
+                    renderAdminOrders(allOrdersList);
+                    updateStats(allOrdersList);
+                }
+            } catch (err) {
+                console.error("Error loading admin orders:", err);
+            }
+
+            try {
+                const enqRes = await fetch('/api/admin/enquiries');
+                const enqData = await enqRes.json();
+                if (enqData.success) {
+                    document.getElementById('stat-enquiries').textContent = enqData.enquiries.length;
+                }
+            } catch (err) {}
+        }
+
+        function updateStats(orders) {
+            document.getElementById('stat-total-orders').textContent = orders.length;
+            const pending = orders.filter(o => o.status === 'Placed' || o.status === 'Packed').length;
+            document.getElementById('stat-pending-orders').textContent = pending;
+            const totalRev = orders.reduce((sum, o) => sum + (parseFloat(o.grand_total) || 0), 0);
+            document.getElementById('stat-total-sales').textContent = '₹' + totalRev.toFixed(2);
+        }
+
+        function renderAdminOrders(orders) {
+            const tbody = document.getElementById('orders-table-body');
+            if (!orders || orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">No orders placed yet.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = orders.map(o => {
+                let statusClass = 'status-placed';
+                if (o.status === 'Packed') statusClass = 'status-packed';
+                if (o.status === 'Dispatched') statusClass = 'status-dispatched';
+                if (o.status === 'Delivered') statusClass = 'status-delivered';
+
+                let actionBtn = '';
+                if (o.status === 'Placed') {
+                    actionBtn = `<button class="btn-action btn-pack" onclick="updateStatus('${o.id}', 'Packed')">📦 Pack & Invoice</button>`;
+                } else if (o.status === 'Packed') {
+                    actionBtn = `<button class="btn-action btn-dispatch" onclick="updateStatus('${o.id}', 'Dispatched')">🚚 Dispatch</button>`;
+                } else if (o.status === 'Dispatched') {
+                    actionBtn = `<button class="btn-action btn-deliver" onclick="updateStatus('${o.id}', 'Delivered')">✅ Deliver</button>`;
+                } else {
+                    actionBtn = `<span style="color:var(--accent-emerald);font-weight:800;font-size:12px;">Completed</span>`;
+                }
+
+                const invoiceCol = o.invoice_no 
+                    ? `<a href="/invoice/${o.id}" target="_blank" class="btn-action btn-inv" title="View Tax Invoice">📄 ${o.invoice_no}</a>`
+                    : `<span style="color:var(--text-light);font-size:12px;">Pending Pack</span>`;
+
+                return `
+                    <tr>
+                        <td>
+                            <b>${o.id}</b><br>
+                            <small style="color:var(--text-muted);">${o.created_at || ''}</small>
+                        </td>
+                        <td>
+                            <b>${o.shop_name}</b><br>
+                            <small style="color:var(--text-muted);">${o.address || ''}</small>
+                        </td>
+                        <td>${o.phone}</td>
+                        <td><b>₹${Number(o.grand_total).toFixed(2)}</b></td>
+                        <td><span class="status-pill ${statusClass}">${o.status}</span></td>
+                        <td>${invoiceCol}</td>
+                        <td>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                ${actionBtn}
+                                <button class="btn-action btn-inv" onclick="viewOrderItems('${o.id}')" title="View Items">👁️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function filterOrders() {
+            const query = document.getElementById('order-search').value.toLowerCase().trim();
+            const filtered = allOrdersList.filter(o => 
+                o.id.toLowerCase().includes(query) ||
+                o.shop_name.toLowerCase().includes(query) ||
+                o.phone.includes(query)
+            );
+            renderAdminOrders(filtered);
+        }
+
+        async function updateStatus(orderId, nextStatus) {
+            if (!confirm(`Are you sure you want to update order ${orderId} to '${nextStatus}'?`)) return;
+
+            try {
+                const res = await fetch(`/api/admin/orders/${orderId}/status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: nextStatus })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    if (data.invoice_no) {
+                        alert(`Order updated to ${nextStatus}! Tax Invoice #${data.invoice_no} generated.`);
+                    }
+                    loadAdminData();
+                } else {
+                    alert(data.message || 'Error updating status');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Server error updating status');
+            }
+        }
+
+        function viewOrderItems(orderId) {
+            const order = allOrdersList.find(o => o.id === orderId);
+            if (!order) return;
+
+            document.getElementById('order-modal-title').textContent = `Order: ${order.id} (${order.shop_name})`;
+            let html = `
+                <p><b>Mobile:</b> ${order.phone} | <b>Date:</b> ${order.created_at}</p>
+                <p><b>Address:</b> ${order.address || 'N/A'}</p>
+                <div style="margin-top:16px; border-top:1px solid var(--border-light); padding-top:12px;">
+                    <h4 style="margin-bottom:8px;">Ordered Medicines:</h4>
+                    <ul style="padding-left:20px; font-size:0.9rem; line-height:1.6;">
+            `;
+            order.items.forEach(it => {
+                html += `<li><b>${it.product_name}</b> &times; ${it.qty} = ₹${Number(it.line_total).toFixed(2)}</li>`;
+            });
+            html += `
+                    </ul>
+                    <div style="margin-top:16px; background:#f8fafc; padding:12px; border-radius:var(--radius-sm); font-size:0.92rem;">
+                        <p><b>Subtotal:</b> ₹${Number(order.subtotal).toFixed(2)}</p>
+                        <p><b>GST (12%):</b> ₹${Number(order.gst_amount).toFixed(2)}</p>
+                        <p style="font-size:1.1rem; font-weight:800; color:var(--text-heading); margin-top:4px;"><b>Grand Total:</b> ₹${Number(order.grand_total).toFixed(2)}</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('order-modal-content').innerHTML = html;
+            document.getElementById('order-detail-modal').style.display = 'flex';
+        }
+
+        function closeOrderDetailModal() {
+            document.getElementById('order-detail-modal').style.display = 'none';
+        }
+
+        async function loadAdminProducts() {
+            try {
+                const res = await fetch('/api/products?category=all');
+                const data = await res.json();
+                if (data.success) {
+                    const tbody = document.getElementById('products-table-body');
+                    tbody.innerHTML = data.products.map(p => `
+                        <tr>
+                            <td><code>${p.id}</code></td>
+                            <td><b>${p.name}</b></td>
+                            <td>${p.pack || '-'}</td>
+                            <td><span class="product-tag tag-blue">${p.category}</span></td>
+                            <td>₹${Number(p.mrp || 0).toFixed(2)}</td>
+                            <td><b>₹${Number(p.price || 0).toFixed(2)}</b></td>
+                            <td>${p.in_stock ? '<span style="color:var(--accent-emerald);font-weight:700;">In Stock</span>' : '<span style="color:var(--danger);font-weight:700;">Out of Stock</span>'}</td>
+                            <td>
+                                <button class="btn-action btn-inv" onclick="deleteProduct('${p.id}')">🗑️ Delete</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function openAddProductModal() {
+            document.getElementById('product-form').reset();
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').style.display = 'none';
+        }
+
+        async function saveProduct(e) {
+            e.preventDefault();
+            const payload = {
+                id: document.getElementById('prod-id').value.trim(),
+                name: document.getElementById('prod-name').value.trim(),
+                pack: document.getElementById('prod-pack').value.trim(),
+                category: document.getElementById('prod-cat').value,
+                mrp: parseFloat(document.getElementById('prod-mrp').value) || 0,
+                price: parseFloat(document.getElementById('prod-price').value) || 0,
+                desc: document.getElementById('prod-desc').value.trim()
+            };
+
+            try {
+                const res = await fetch('/api/products', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert('Product added successfully!');
+                    closeProductModal();
+                    loadAdminProducts();
+                } else {
+                    alert(data.message || 'Failed to add product');
+                }
+            } catch (err) {
+                alert('Server error saving product');
+            }
+        }
+
+        async function deleteProduct(prodId) {
+            if (!confirm(`Delete product ${prodId}?`)) return;
+            try {
+                const res = await fetch(`/api/products/${prodId}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (data.success) {
+                    loadAdminProducts();
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function loadAdminEnquiries() {
+            try {
+                const res = await fetch('/api/admin/enquiries');
+                const data = await res.json();
+                if (data.success) {
+                    const tbody = document.getElementById('enquiries-table-body');
+                    if (data.enquiries.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No inquiries yet.</td></tr>';
+                        return;
+                    }
+                    tbody.innerHTML = data.enquiries.map(enq => `
+                        <tr>
+                            <td><small>${enq.created_at || ''}</small></td>
+                            <td><b>${enq.name}</b></td>
+                            <td><a href="tel:${enq.phone}" style="color:var(--primary);font-weight:700;">${enq.phone}</a></td>
+                            <td>${enq.email || '-'}</td>
+                            <td><span class="status-pill status-packed">${enq.user_type}</span></td>
+                            <td>${enq.message}</td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAdminData();
+        });
+    </script>
+</body>
+</html>

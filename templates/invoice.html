@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tax Invoice - {{ order.invoice_no or order.id }} - Maa Kripa Pharma</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #1e293b;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            padding: 30px 15px;
+        }
+
+        .invoice-wrapper {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+
+        .actions-bar {
+            max-width: 850px;
+            margin: 0 auto 20px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 6px;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            transition: 0.2s ease;
+        }
+
+        .btn-primary {
+            background-color: #0284c7;
+            color: #ffffff;
+        }
+        .btn-primary:hover {
+            background-color: #0369a1;
+        }
+
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        .btn-secondary:hover {
+            background-color: #cbd5e1;
+        }
+
+        .inv-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #0f2744;
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        .seller-info h1 {
+            font-size: 24px;
+            color: #0f2744;
+            font-weight: 800;
+            margin-bottom: 5px;
+            letter-spacing: -0.5px;
+        }
+
+        .seller-info p {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.4;
+        }
+
+        .seller-badges {
+            margin-top: 8px;
+            display: flex;
+            gap: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #0369a1;
+        }
+
+        .inv-title-box {
+            text-align: right;
+        }
+
+        .inv-title-box h2 {
+            font-size: 20px;
+            color: #0284c7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .inv-meta-table {
+            font-size: 13px;
+            margin-left: auto;
+        }
+
+        .inv-meta-table td {
+            padding: 3px 0;
+        }
+
+        .inv-meta-table td.label {
+            font-weight: 600;
+            color: #64748b;
+            padding-right: 12px;
+            text-align: right;
+        }
+
+        .inv-meta-table td.val {
+            font-weight: 700;
+            color: #0f172a;
+            text-align: right;
+        }
+
+        .parties-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 6px;
+            margin-bottom: 25px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .party-box h3 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            margin-bottom: 6px;
+            font-weight: 700;
+        }
+
+        .party-box p {
+            font-size: 13px;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        .party-box .shop-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f2744;
+            margin-bottom: 4px;
+        }
+
+        .table-container {
+            margin-bottom: 25px;
+        }
+
+        .inv-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .inv-items-table th {
+            background-color: #0f2744;
+            color: #ffffff;
+            padding: 10px 12px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .inv-items-table th.text-right,
+        .inv-items-table td.text-right {
+            text-align: right;
+        }
+
+        .inv-items-table th.text-center,
+        .inv-items-table td.text-center {
+            text-align: center;
+        }
+
+        .inv-items-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .inv-items-table tbody tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+
+        .inv-bottom-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .bank-details {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 14px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+
+        .bank-details h4 {
+            font-size: 13px;
+            color: #0f2744;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .bank-details p {
+            margin-bottom: 4px;
+            color: #475569;
+        }
+
+        .totals-table {
+            width: 100%;
+            font-size: 13px;
+        }
+
+        .totals-table td {
+            padding: 6px 0;
+        }
+
+        .totals-table td.val {
+            text-align: right;
+            font-weight: 600;
+        }
+
+        .totals-table tr.grand-total td {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f2744;
+            border-top: 2px solid #0f2744;
+            border-bottom: 2px solid #0f2744;
+            padding: 10px 0;
+        }
+
+        .declaration {
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px dashed #cbd5e1;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .terms {
+            font-size: 11px;
+            color: #64748b;
+            max-width: 480px;
+            line-height: 1.4;
+        }
+
+        .terms h5 {
+            font-size: 12px;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+
+        .sign-box {
+            text-align: center;
+            font-size: 12px;
+            color: #334155;
+        }
+
+        .sign-space {
+            height: 45px;
+        }
+
+        .sign-box p.for-company {
+            font-weight: 700;
+            color: #0f2744;
+            margin-bottom: 5px;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .actions-bar {
+                display: none;
+            }
+            .invoice-wrapper {
+                box-shadow: none;
+                border: none;
+                padding: 10px;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="actions-bar">
+        <a href="javascript:history.back()" class="btn btn-secondary">← Back</a>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="window.print()" class="btn btn-primary">
+                🖨️ Print / Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <div class="invoice-wrapper">
+        <!-- Invoice Header -->
+        <header class="inv-header">
+            <div class="seller-info">
+                <h1>Maa Kripa Pharma</h1>
+                <p>Wholesale Medicine Distributors & B2B Pharmacy Partner</p>
+                <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001</p>
+                <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+                <div class="seller-badges">
+                    <span>GSTIN: 23ABCDE1234F1Z5</span>
+                    <span>DL No: MP-NDP-2023-4412 / 4413</span>
+                </div>
+            </div>
+            <div class="inv-title-box">
+                <h2>TAX INVOICE</h2>
+                <table class="inv-meta-table">
+                    <tr>
+                        <td class="label">Invoice No:</td>
+                        <td class="val">{{ order.invoice_no or 'PENDING-PACK' }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Invoice Date:</td>
+                        <td class="val">{{ order.invoice_date or order.created_at }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Order ID:</td>
+                        <td class="val">{{ order.id }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Status:</td>
+                        <td class="val" style="color: #0284c7;">{{ order.status }}</td>
+                    </tr>
+                </table>
+            </div>
+        </header>
+
+        <!-- Parties Information -->
+        <section class="parties-grid">
+            <div class="party-box">
+                <h3>Billed To / Buyer:</h3>
+                <p class="shop-title">{{ order.shop_name }}</p>
+                <p><b>Contact:</b> {{ order.phone }}</p>
+                {% if order.email %}
+                <p><b>Email:</b> {{ order.email }}</p>
+                {% endif %}
+                {% if order.address %}
+                <p><b>Delivery Address:</b> {{ order.address }}</p>
+                {% endif %}
+            </div>
+            <div class="party-box">
+                <h3>Dispatch & Payment Details:</h3>
+                <p><b>Payment Mode:</b> Bank Transfer / On Delivery</p>
+                <p><b>Transport / Courier:</b> Local Delivery / Express Pharma</p>
+                <p><b>State / Place of Supply:</b> Madhya Pradesh (Code 23)</p>
+                <p><b>Order Placed:</b> {{ order.created_at }}</p>
+            </div>
+        </section>
+
+        <!-- Items Table -->
+        <section class="table-container">
+            <table class="inv-items-table">
+                <thead>
+                    <tr>
+                        <th style="width: 35px;" class="text-center">#</th>
+                        <th>Product Description</th>
+                        <th class="text-center">HSN</th>
+                        <th class="text-right">Dealer Rate (₹)</th>
+                        <th class="text-center">Qty</th>
+                        <th class="text-right">Total (₹)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order['items'] %}
+                    <tr>
+                        <td class="text-center">{{ loop.index }}</td>
+                        <td>
+                            <b>{{ item.product_name }}</b>
+                        </td>
+                        <td class="text-center">3004</td>
+                        <td class="text-right">{{ "%.2f"|format(item.price) }}</td>
+                        <td class="text-center">{{ item.qty }}</td>
+                        <td class="text-right">{{ "%.2f"|format(item.line_total) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <!-- Bottom Summary & Bank Details -->
+        <div class="inv-bottom-grid">
+            <div class="bank-details">
+                <h4>Bank & Payment Details</h4>
+                <p><b>Account Name:</b> Maa Kripa Pharma</p>
+                <p><b>Bank Name:</b> State Bank of India</p>
+                <p><b>A/C No:</b> 384792018471</p>
+                <p><b>IFSC Code:</b> SBIN0001234</p>
+                <p><b>UPI ID:</b> 9407150830@sbi</p>
+            </div>
+
+            <div>
+                <table class="totals-table">
+                    <tr>
+                        <td>Items Taxable Value:</td>
+                        <td class="val">₹{{ "%.2f"|format(order.subtotal) }}</td>
+                    </tr>
+                    <tr>
+                        <td>CGST @ 6%:</td>
+                        <td class="val">₹{{ "%.2f"|format(order.gst_amount / 2) }}</td>
+                    </tr>
+                    <tr>
+                        <td>SGST @ 6%:</td>
+                        <td class="val">₹{{ "%.2f"|format(order.gst_amount / 2) }}</td>
+                    </tr>
+                    <tr class="grand-total">
+                        <td>Grand Total:</td>
+                        <td class="val">₹{{ "%.2f"|format(order.grand_total) }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Terms & Signature -->
+        <footer class="declaration">
+            <div class="terms">
+                <h5>Terms & Conditions:</h5>
+                <p>1. Goods once sold will not be taken back or exchanged unless damaged in transit.</p>
+                <p>2. Payment due within 7 days of invoice date.</p>
+                <p>3. Subject to Narmadapuram jurisdiction.</p>
+            </div>
+            <div class="sign-box">
+                <p class="for-company">For Maa Kripa Pharma</p>
+                <div class="sign-space"></div>
+                <p>Authorised Signatory</p>
+            </div>
+        </footer>
+    </div>
+
+</body>
+</html>

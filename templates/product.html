@@ -2,112 +2,149 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>All Products - Maa Kripa Pharma</title>
-    <link rel="stylesheet" href="../static/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wholesale Medicine Rate List - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.5" />
+    <style>
+        .category-chips {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 25px;
+            scrollbar-width: thin;
+        }
+
+        .chip-btn {
+            padding: 8px 18px;
+            border-radius: var(--radius-full);
+            background: var(--bg-surface);
+            border: 1.5px solid var(--border-light);
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: var(--transition);
+        }
+
+        .chip-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .chip-btn.active {
+            background: var(--gradient-brand);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+        }
+    </style>
 </head>
 <body data-page="products">
+
 <header class="header">
     <div class="logo">
         <span class="logo-pill">MK</span>
         <div class="logo-text">
             <h1>Maa Kripa Pharma</h1>
-            <p>Bulk orders, better margins</p>
+            <p>Wholesale Rate List</p>
         </div>
     </div>
     <nav class="nav">
-        <a href="../index.html">Home</a>
-        <a href="product.html" class="active">All Products</a>
-        <a href="cart.html" class="cart-link">
+        <a href="/">Home</a>
+        <a href="/products" class="active">All Products</a>
+        <a href="javascript:void(0)" onclick="openCartDrawer()" class="cart-link">
             Cart
             <span id="cart-count" class="cart-badge">0</span>
         </a>
-        <a href="login.html">Login</a>
+        <a href="/track">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/login" id="nav-auth-link">Login / Register</a>
+        <button class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">🌙</button>
     </nav>
 </header>
 
 <main>
     <section class="section">
         <div class="section-header">
-            <h2>All Products</h2>
-            <p>Search by name and filter by category. All items are from your rate list.</p>
+            <h2>Wholesale Medicine Catalog & Rate List</h2>
+            <p>Explore high-margin generic & ethical branded pharmaceuticals with same-day order dispatch.</p>
         </div>
 
+        <!-- Search & Filter Controls -->
         <div class="filters">
             <label>
-                Search:
-                <input type="text" id="search-input" placeholder="Search product name..." />
+                <span>🔍 Search:</span>
+                <input type="text" id="search-input" placeholder="Search by medicine name, composition, or pack..." />
             </label>
-
-            <label>
-                Category:
-                <select id="category-filter">
-                    <option value="all">All</option>
-                    <option value="tablets">Tablets</option>
-                    <option value="syrup-tonic">Syrups / Tonics</option>
-                    <option value="general-otc">General / OTC</option>
-                    <option value="pain-relief">Pain Relief Gels</option>
-                    <option value="glucose-ors">Glucose / ORS</option>
-                    <option value="candy-lozenges">Candy / Lozenges</option>
-                    <option value="condoms-sildenafil">Condoms / Sildenafil</option>
+            <label style="max-width: 300px;">
+                <span>Category:</span>
+                <select id="category-filter" onchange="syncChipFilter(this.value)">
+                    <option value="all">All Categories</option>
+                    <option value="tablets">Tablets & Capsules</option>
+                    <option value="syrup-tonic">Syrups & Tonics</option>
+                    <option value="pain-relief">Pain Relief Gels & Sprays</option>
+                    <option value="glucose-ors">Glucose & ORS</option>
+                    <option value="general-otc">General & OTC Care</option>
+                    <option value="candy-lozenges">Candy & Lozenges</option>
+                    <option value="condoms-sildenafil">Condoms & Special</option>
                 </select>
             </label>
         </div>
 
-        <!-- Anchors for home page category links -->
-        <div id="tablets"></div>
-        <div id="syrup-tonic"></div>
-        <div id="general-otc"></div>
-        <div id="pain-relief"></div>
-        <div id="glucose-ors"></div>
-        <div id="candy-lozenges"></div>
-        <div id="condoms-sildenafil"></div>
+        <!-- Interactive Category Pills -->
+        <div class="category-chips">
+            <button class="chip-btn active" onclick="selectChip('all')">🌟 All Medicines</button>
+            <button class="chip-btn" onclick="selectChip('tablets')">💊 Tablets</button>
+            <button class="chip-btn" onclick="selectChip('syrup-tonic')">🧪 Syrups</button>
+            <button class="chip-btn" onclick="selectChip('pain-relief')">🩹 Pain Relief</button>
+            <button class="chip-btn" onclick="selectChip('glucose-ors')">⚡ Glucose & ORS</button>
+            <button class="chip-btn" onclick="selectChip('general-otc')">🌿 General OTC</button>
+            <button class="chip-btn" onclick="selectChip('candy-lozenges')">🍬 Candy</button>
+            <button class="chip-btn" onclick="selectChip('condoms-sildenafil')">🔒 Special</button>
+        </div>
 
+        <!-- Product Cards Grid -->
         <div id="product-list" class="product-grid">
-            <!-- script.js yahan sari product cards dalega -->
+            <!-- Populated via script.js -->
         </div>
     </section>
 </main>
 
-<footer class="footer footer-modern">
-    <div class="footer-main">
-        <div class="footer-col">
-            <h4>Maa Kripa Pharma</h4>
-            <p>Near Hero Showroom, Narmadapuram</p>
-            <p>Mob: 9407150830</p>
-            <p>Email: maakripapharma2023@gmail.com</p>
-            <p>DL No.: <strong>To be added</strong></p>
-            <p>GST No.: <strong>To be added</strong></p>
+<footer class="footer">
+    <div class="footer-content">
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
         </div>
-        <div class="footer-col">
-            <h4>Shortcuts</h4>
-            <ul>
-                <li><a href="../index.html">Home</a></li>
-                <li><a href="cart.html">View Cart</a></li>
-                <li><a href="login.html">Login / Feedback</a></li>
-            </ul>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
         </div>
-        <div class="footer-col">
-            <h4>Categories</h4>
-            <ul>
-                <li>Tablets & Capsules</li>
-                <li>Syrups & Tonics</li>
-                <li>OTC & Pain Relief</li>
-                <li>Glucose & ORS</li>
-                <li>Condoms & Women Care</li>
-            </ul>
-        </div>
-        <div class="footer-col">
-            <h4>Contact Hours</h4>
-            <p style="font-size:0.9rem;">
-                Call / WhatsApp for rates and stock updates during business hours.
-            </p>
-        </div>
-    </div>
-    <div class="footer-bottom">
-        <p>© <span id="year"></span> Maa Kripa Pharma.</p>
     </div>
 </footer>
 
-<script src="../static/script.js"></script>
+<script src="/static/script.js?v=3.5"></script>
+<script>
+    function selectChip(cat) {
+        document.querySelectorAll('.chip-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        const filterSelect = document.getElementById('category-filter');
+        if (filterSelect) {
+            filterSelect.value = cat;
+            filterSelect.dispatchEvent(new Event('change'));
+        }
+    }
+
+    function syncChipFilter(cat) {
+        document.querySelectorAll('.chip-btn').forEach(b => {
+            b.classList.remove('active');
+            if (b.getAttribute('onclick')?.includes(`'${cat}'`)) {
+                b.classList.add('active');
+            }
+        });
+    }
+</script>
 </body>
 </html>

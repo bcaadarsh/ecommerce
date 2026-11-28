@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Chemist Account & Orders - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.0" />
+    <style>
+        .account-grid {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 25px;
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+
+        .profile-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-card);
+            height: fit-content;
+        }
+
+        .profile-avatar {
+            width: 60px;
+            height: 60px;
+            background: #e0f2fe;
+            color: #0284c7;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            margin-bottom: 12px;
+        }
+
+        .profile-field {
+            margin-bottom: 14px;
+            font-size: 13px;
+        }
+
+        .profile-field span {
+            color: var(--text-muted);
+            display: block;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .profile-field strong {
+            color: var(--text-heading);
+            font-size: 14px;
+        }
+
+        .orders-card {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid var(--border-light);
+            box-shadow: var(--shadow-card);
+        }
+
+        @media (max-width: 850px) {
+            .account-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body data-page="account">
+
+<header class="header">
+    <div class="logo">
+        <span class="logo-pill">MK</span>
+        <div class="logo-text">
+            <h1>Maa Kripa Pharma</h1>
+            <p>Chemist Member Portal</p>
+        </div>
+    </div>
+    <nav class="nav">
+        <a href="/">Home</a>
+        <a href="/products">All Products</a>
+        <a href="/cart" class="cart-link">
+            Cart
+            <span id="cart-count" class="cart-badge">0</span>
+        </a>
+        <a href="/track">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/account" class="active">My Account</a>
+    </nav>
+</header>
+
+<main>
+    <section class="section">
+        <div id="auth-loading" style="text-align: center; padding: 40px; color: var(--text-muted);">
+            Checking chemist session...
+        </div>
+
+        <div id="account-content" class="account-grid" style="display: none;">
+            <!-- Profile Sidebar -->
+            <aside class="profile-card">
+                <div class="profile-avatar" id="prof-avatar">MK</div>
+                <h3 id="prof-shop" style="color: var(--text-heading); margin-bottom: 4px;">-</h3>
+                <p id="prof-owner" style="color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">-</p>
+
+                <div class="profile-field">
+                    <span>Mobile Number</span>
+                    <strong id="prof-phone">-</strong>
+                </div>
+                <div class="profile-field">
+                    <span>Drug License (DL No)</span>
+                    <strong id="prof-dl">-</strong>
+                </div>
+                <div class="profile-field">
+                    <span>GSTIN</span>
+                    <strong id="prof-gst">-</strong>
+                </div>
+                <div class="profile-field">
+                    <span>Shop Address</span>
+                    <strong id="prof-address">-</strong>
+                </div>
+
+                <button onclick="handleLogout()" class="btn-secondary btn-block" style="margin-top: 20px; color: #ef4444; border-color: #fecaca;">
+                    🚪 Logout
+                </button>
+            </aside>
+
+            <!-- Orders Board -->
+            <div class="orders-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h3>My Wholesale Orders & Invoices</h3>
+                    <a href="/products" class="btn-primary" style="padding: 8px 16px; font-size: 13px;">+ New Order</a>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="cart-table" style="width: 100%;">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date</th>
+                                <th>Amount (₹)</th>
+                                <th>Status</th>
+                                <th>Tax Invoice</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="user-orders-tbody">
+                            <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">No orders placed yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="footer">
+    <div class="footer-content">
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="/static/script.js?v=3.0"></script>
+<script>
+    async function checkAccountSession() {
+        try {
+            const res = await fetch('/api/auth/current-user');
+            const data = await res.json();
+
+            if (!data.authenticated || !data.user) {
+                window.location.href = "/login";
+                return;
+            }
+
+            document.getElementById('auth-loading').style.display = 'none';
+            document.getElementById('account-content').style.display = 'grid';
+
+            const u = data.user;
+            document.getElementById('prof-avatar').textContent = (u.shop_name || 'M').charAt(0).toUpperCase();
+            document.getElementById('prof-shop').textContent = u.shop_name || 'Medical Store';
+            document.getElementById('prof-owner').textContent = u.owner_name || '';
+            document.getElementById('prof-phone').textContent = u.phone || '-';
+            document.getElementById('prof-dl').textContent = u.dl_number || 'N/A';
+            document.getElementById('prof-gst').textContent = u.gst_number || 'N/A';
+            document.getElementById('prof-address').textContent = u.address || 'N/A';
+
+            const tbody = document.getElementById('user-orders-tbody');
+            if (!data.orders || data.orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:20px;">No past orders found. Browse products to place your first order.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.orders.map(o => {
+                const invLink = o.invoice_no
+                    ? `<a href="/invoice/${o.id}" target="_blank" class="btn-action btn-inv">📄 ${o.invoice_no}</a>`
+                    : `<span style="color:var(--text-light);font-size:12px;">Generates on Pack</span>`;
+
+                return `
+                    <tr>
+                        <td><b>${o.id}</b></td>
+                        <td><small>${o.created_at || ''}</small></td>
+                        <td><b>₹${Number(o.grand_total).toFixed(2)}</b></td>
+                        <td><span class="status-pill status-${o.status.toLowerCase()}">${o.status}</span></td>
+                        <td>${invLink}</td>
+                        <td>
+                            <a href="/track?id=${o.id}" class="btn-primary" style="padding:4px 10px;font-size:12px;">Track 📍</a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+        } catch (err) {
+            console.error(err);
+            window.location.href = "/login";
+        }
+    }
+
+    async function handleLogout() {
+        if (!confirm("Are you sure you want to logout?")) return;
+        await fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = "/login";
+    }
+
+    document.addEventListener('DOMContentLoaded', checkAccountSession);
+</script>
+</body>
+</html>

@@ -2,86 +2,422 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
-    <title>Track Order - Maa Kripa Pharma</title>
-    <link rel="stylesheet" href="../static/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Live Order Tracking - Maa Kripa Pharma</title>
+    <link rel="stylesheet" href="/static/style.css?v=3.0" />
     <style>
-        .track-box {
-            max-width: 600px;
-            margin: 0 auto;
-            background: #fff;
-            padding: 2rem;
-            border-radius: 1rem;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+        .track-container {
+            max-width: 800px;
+            margin: 30px auto;
+            background: var(--bg-surface);
+            padding: 40px 35px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            border: 1px solid var(--border-light);
         }
-        .track-status {
-            margin-top: 1rem;
-            padding: 1rem;
-            background: #e7f5ff;
-            border-left: 6px solid #1c7ed6;
+
+        .track-search-box {
+            display: flex;
+            gap: 12px;
+            margin-top: 25px;
+            margin-bottom: 35px;
+        }
+
+        .track-search-box input {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1.5px solid var(--border-light);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .track-search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.12);
+        }
+
+        /* Status Pipeline Tracker */
+        .stepper-wrapper {
+            display: flex;
+            justify-content: space-between;
+            position: relative;
+            margin: 40px 0 30px 0;
+        }
+
+        .stepper-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 22px;
+            left: 40px;
+            right: 40px;
+            height: 4px;
+            background: #e2e8f0;
+            z-index: 1;
+            border-radius: 2px;
+        }
+
+        .stepper-progress {
+            position: absolute;
+            top: 22px;
+            left: 40px;
+            height: 4px;
+            background: var(--gradient-brand);
+            z-index: 2;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 0%;
+            border-radius: 2px;
+        }
+
+        .step-item {
+            position: relative;
+            z-index: 3;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+        .step-bubble {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 16px;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+
+        .step-item.active .step-bubble {
+            border-color: var(--primary);
+            background: var(--gradient-brand);
+            color: #ffffff;
+            box-shadow: 0 0 0 5px rgba(2, 132, 199, 0.25);
+        }
+
+        .step-item.completed .step-bubble {
+            border-color: var(--accent-emerald);
+            background: var(--accent-emerald);
+            color: #ffffff;
+        }
+
+        .step-title {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .step-item.active .step-title {
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        /* Order Details Card */
+        .order-result-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-md);
+            padding: 28px;
+            margin-top: 30px;
+        }
+
+        .order-meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-bottom: 20px;
+            padding-bottom: 18px;
+            border-bottom: 1px solid var(--border-light);
+            font-size: 0.95rem;
+        }
+
+        .order-meta-item span {
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            display: block;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .order-meta-item strong {
+            color: var(--text-heading);
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .invoice-banner {
+            background: #e0f2fe;
+            border: 1.5px solid #bae6fd;
+            border-radius: var(--radius-sm);
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .items-mini-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            margin-top: 15px;
+            background: #ffffff;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-light);
+        }
+
+        .items-mini-table th {
+            text-align: left;
+            padding: 10px 14px;
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+        }
+
+        .items-mini-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border-light);
         }
     </style>
 </head>
+<body data-page="track">
 
-<body>
 <header class="header">
     <div class="logo">
         <span class="logo-pill">MK</span>
         <div class="logo-text">
             <h1>Maa Kripa Pharma</h1>
-            <p>Order Tracking</p>
+            <p>Live Order Tracking System</p>
         </div>
     </div>
-
     <nav class="nav">
-        <a href="../index.html">Home</a>
-        <a href="product.html">Products</a>
-        <a href="cart.html">Cart</a>
-        <a href="about.html">About Us</a>
-        <a class="active" href="track.html">Track Order</a>
+        <a href="/">Home</a>
+        <a href="/products">All Products</a>
+        <a href="/cart" class="cart-link">
+            Cart
+            <span id="cart-count" class="cart-badge">0</span>
+        </a>
+        <a href="/track" class="active">Track Order</a>
+        <a href="/about">About Us</a>
+        <a href="/login" id="nav-auth-link">Login / Register</a>
     </nav>
 </header>
 
 <main>
     <section class="section">
-        <div class="track-box">
-            <h2>Track Your Order</h2>
-            <p>Enter your invoice number below:</p>
+        <div class="track-container">
+            <div style="text-align: center;">
+                <h2>Track Your Pharmacy Order</h2>
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 6px;">
+                    Enter your Order ID (e.g. <code>MKP-2026...</code>) or Invoice Number to check live dispatch & delivery milestones.
+                </p>
+            </div>
 
-            <input id="invoice" type="text" placeholder="Enter Invoice No…" style="padding:10px;width:100%;border-radius:8px;border:1px solid #ccc;">
-            <button class="btn-primary btn-block" onclick="trackOrder()">Check Status</button>
+            <div class="track-search-box">
+                <input type="text" id="track-input" placeholder="Enter Order ID (e.g. MKP-20260822-...) or Invoice No..." value="{{ initial_id or '' }}" />
+                <button class="btn-primary" onclick="performTracking()">Track Status 📍</button>
+            </div>
 
-            <div id="result"></div>
+            <!-- Result Container -->
+            <div id="tracking-result" style="display: none;">
+                <!-- Step Progress Tracker -->
+                <div class="stepper-wrapper">
+                    <div class="stepper-progress" id="stepper-progress-bar"></div>
+                    <div class="step-item" id="step-1">
+                        <div class="step-bubble">1</div>
+                        <div class="step-title">Order Placed</div>
+                    </div>
+                    <div class="step-item" id="step-2">
+                        <div class="step-bubble">2</div>
+                        <div class="step-title">Packed & Invoiced</div>
+                    </div>
+                    <div class="step-item" id="step-3">
+                        <div class="step-bubble">3</div>
+                        <div class="step-title">Dispatched</div>
+                    </div>
+                    <div class="step-item" id="step-4">
+                        <div class="step-bubble">4</div>
+                        <div class="step-title">Delivered</div>
+                    </div>
+                </div>
+
+                <!-- Order Details Box -->
+                <div class="order-result-card">
+                    <div class="order-meta-grid">
+                        <div class="order-meta-item">
+                            <span>Order ID</span>
+                            <strong id="res-order-id">-</strong>
+                        </div>
+                        <div class="order-meta-item">
+                            <span>Chemist / Shop Name</span>
+                            <strong id="res-shop-name">-</strong>
+                        </div>
+                        <div class="order-meta-item">
+                            <span>Order Date</span>
+                            <strong id="res-order-date">-</strong>
+                        </div>
+                        <div class="order-meta-item">
+                            <span>Current Status</span>
+                            <strong id="res-order-status" style="color: var(--primary);">-</strong>
+                        </div>
+                    </div>
+
+                    <!-- Invoice Banner -->
+                    <div id="res-invoice-box" class="invoice-banner" style="display: none;">
+                        <div>
+                            <span style="font-size: 0.75rem; color: #0369a1; font-weight: 800; text-transform: uppercase;">TAX INVOICE READY</span>
+                            <p style="font-size: 1.05rem; font-weight: 800; color: #0c4a6e; margin-top: 2px;" id="res-invoice-no">-</p>
+                        </div>
+                        <a id="res-invoice-btn" href="#" target="_blank" class="btn-primary" style="padding: 10px 20px; font-size: 0.9rem;">
+                            📄 View / Download GST Tax Invoice
+                        </a>
+                    </div>
+
+                    <div style="margin-top: 25px;">
+                        <h4 style="font-size: 1rem; color: var(--text-heading); margin-bottom: 10px;">Ordered Medicines:</h4>
+                        <table class="items-mini-table">
+                            <thead>
+                                <tr>
+                                    <th>Medicine Name</th>
+                                    <th style="text-align: right;">Rate (₹)</th>
+                                    <th style="text-align: center;">Qty</th>
+                                    <th style="text-align: right;">Total (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="res-items-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <div style="margin-top: 20px; text-align: right; font-size: 0.95rem;">
+                        <p style="color: var(--text-muted);"><b>Items Subtotal:</b> ₹<span id="res-subtotal">0.00</span></p>
+                        <p style="color: var(--text-muted);"><b>GST (12%):</b> ₹<span id="res-gst">0.00</span></p>
+                        <p style="font-size: 1.3rem; font-weight: 900; color: var(--text-heading); margin-top: 6px; font-family: 'Outfit', sans-serif;">
+                            <b>Grand Total:</b> ₹<span id="res-total">0.00</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error message box -->
+            <div id="tracking-error" style="display: none; margin-top: 20px; padding: 18px; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: var(--radius-sm); color: #b91c1c; font-size: 0.95rem; text-align: center;">
+                ⚠️ No order found matching this identifier. Please verify your Order ID or Invoice Number.
+            </div>
         </div>
     </section>
 </main>
 
+<footer class="footer">
+    <div class="footer-content">
+        <div>
+            <h3>Maa Kripa Pharma</h3>
+            <p>Near Hero Showroom, Dhangu Road, Narmadapuram – 461001 (M.P.)</p>
+            <p>Phone: +91 9407150830 | Email: maakripapharma2023@gmail.com</p>
+        </div>
+        <div class="footer-copy">
+            <p>© <span id="year"></span> Maa Kripa Pharma. All rights reserved.</p>
+        </div>
+    </div>
+</footer>
+
+<script src="/static/script.js?v=3.0"></script>
 <script>
-function trackOrder() {
-    const inv = document.getElementById("invoice").value.trim();
-    const res = document.getElementById("result");
+    async function performTracking() {
+        const inputVal = document.getElementById('track-input').value.trim();
+        const resBox = document.getElementById('tracking-result');
+        const errBox = document.getElementById('tracking-error');
 
-    if (!inv) {
-        res.innerHTML = "<p style='color:red;'>Please enter invoice number.</p>";
-        return;
+        if (!inputVal) {
+            alert("Please enter your Order ID or Invoice Number.");
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/orders/${encodeURIComponent(inputVal)}`);
+            const data = await res.json();
+
+            if (!data.success || !data.order) {
+                resBox.style.display = 'none';
+                errBox.style.display = 'block';
+                return;
+            }
+
+            errBox.style.display = 'none';
+            resBox.style.display = 'block';
+
+            const order = data.order;
+            const step = data.current_step || 1;
+
+            // Update Stepper
+            const progressWidths = ['0%', '33%', '66%', '100%'];
+            document.getElementById('stepper-progress-bar').style.width = progressWidths[step - 1] || '0%';
+
+            for (let i = 1; i <= 4; i++) {
+                const stepEl = document.getElementById(`step-${i}`);
+                stepEl.classList.remove('active', 'completed');
+                if (i < step) {
+                    stepEl.classList.add('completed');
+                } else if (i === step) {
+                    stepEl.classList.add('active');
+                }
+            }
+
+            // Fill details
+            document.getElementById('res-order-id').textContent = order.id;
+            document.getElementById('res-shop-name').textContent = order.shop_name;
+            document.getElementById('res-order-date').textContent = order.created_at;
+            document.getElementById('res-order-status').textContent = order.status;
+            document.getElementById('res-subtotal').textContent = Number(order.subtotal).toFixed(2);
+            document.getElementById('res-gst').textContent = Number(order.gst_amount).toFixed(2);
+            document.getElementById('res-total').textContent = Number(order.grand_total).toFixed(2);
+
+            // Invoice Banner
+            const invBox = document.getElementById('res-invoice-box');
+            if (order.invoice_no) {
+                invBox.style.display = 'flex';
+                document.getElementById('res-invoice-no').textContent = order.invoice_no;
+                document.getElementById('res-invoice-btn').href = `/invoice/${order.id}`;
+            } else {
+                invBox.style.display = 'none';
+            }
+
+            // Fill items
+            const tbody = document.getElementById('res-items-tbody');
+            tbody.innerHTML = order.items.map(it => `
+                <tr>
+                    <td><b>${it.product_name}</b></td>
+                    <td style="text-align: right;">₹${Number(it.price).toFixed(2)}</td>
+                    <td style="text-align: center;">${it.qty}</td>
+                    <td style="text-align: right;"><b>₹${Number(it.line_total).toFixed(2)}</b></td>
+                </tr>
+            `).join('');
+
+        } catch (err) {
+            console.error(err);
+            resBox.style.display = 'none';
+            errBox.style.display = 'block';
+        }
     }
 
-    if (inv === "DEMO123") {
-        res.innerHTML = `
-            <div class="track-status">
-                <h3>Status: Packed & Ready</h3>
-                <p>Your order is packed. Invoice generated.</p>
-                <p><b>Delivery:</b> Today evening</p>
-            </div>`;
-    } else {
-        res.innerHTML = `
-            <div class="track-status">
-                <h3>Status Not Found</h3>
-                <p>Your invoice is not in our demo database.</p>
-                <p>Full tracking will work after backend update.</p>
-            </div>`;
-    }
-}
+    document.addEventListener('DOMContentLoaded', () => {
+        const val = document.getElementById('track-input').value.trim();
+        if (val) {
+            performTracking();
+        }
+    });
 </script>
-
 </body>
 </html>
