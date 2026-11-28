@@ -76,7 +76,7 @@ def restrict_unverified_routes():
             "success": False,
             "message": "This feature is under development."
         }), 503
-    
+
 def validate_demo_price(value):
     from decimal import Decimal, InvalidOperation
 
@@ -98,9 +98,9 @@ def validate_demo_price(value):
         return int(price * 100)
 
     except (InvalidOperation, TypeError) as error:
-        raise ValueError("Invalid price format.") from error    
+        raise ValueError("Invalid price format.") from error
 
-    
+
 def prepare_demo_image(image_bytes):
     from io import BytesIO
     from PIL import Image, ImageOps
@@ -152,7 +152,7 @@ def prepare_demo_image(image_bytes):
 
     except (OSError, Image.DecompressionBombError) as error:
         raise ValueError("Invalid image file.") from error
-    
+
 
 def save_demo_product_image(image_bytes):
     from pathlib import Path

@@ -283,7 +283,7 @@ async function initProductsPage() {
                             ${p.mrp ? `<span class="product-mrp">₹${formatMoney(p.mrp)}</span>` : ''}
                         </div>
                     </div>
-                    <button 
+                    <button
                         class="btn-primary add-to-cart"
                         data-id="${p.id}"
                         data-name="${p.name}"
@@ -361,7 +361,7 @@ async function renderHomeFeatured() {
                         ${p.mrp ? `<span class="product-mrp">₹${formatMoney(p.mrp)}</span>` : ''}
                     </div>
                 </div>
-                <button 
+                <button
                     class="btn-primary add-to-cart"
                     data-id="${p.id}"
                     data-name="${p.name}"

@@ -247,7 +247,7 @@
         <section id="tab-orders" class="admin-card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
                 <h3>Customer Orders</h3>
-                <input type="text" id="order-search" placeholder="Search by Shop / Order ID..." 
+                <input type="text" id="order-search" placeholder="Search by Shop / Order ID..."
                        style="padding: 8px 14px; border: 1.5px solid var(--border-light); border-radius: var(--radius-sm); font-size: 0.9rem; width: 250px;"
                        oninput="filterOrders()">
             </div>
@@ -467,7 +467,7 @@
                     actionBtn = `<span style="color:var(--accent-emerald);font-weight:800;font-size:12px;">Completed</span>`;
                 }
 
-                const invoiceCol = o.invoice_no 
+                const invoiceCol = o.invoice_no
                     ? `<a href="/invoice/${o.id}" target="_blank" class="btn-action btn-inv" title="View Tax Invoice">📄 ${o.invoice_no}</a>`
                     : `<span style="color:var(--text-light);font-size:12px;">Pending Pack</span>`;
 
@@ -498,7 +498,7 @@
 
         function filterOrders() {
             const query = document.getElementById('order-search').value.toLowerCase().trim();
-            const filtered = allOrdersList.filter(o => 
+            const filtered = allOrdersList.filter(o =>
                 o.id.toLowerCase().includes(query) ||
                 o.shop_name.toLowerCase().includes(query) ||
                 o.phone.includes(query)

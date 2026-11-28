@@ -217,7 +217,7 @@ function AppContent() {
   // LOGIN SCREEN
   // ==========================================
 
-  
+
   if (screen === 'admin-demo') {
     return (
       <SafeAreaView style={s.safe}>
@@ -412,7 +412,7 @@ function AppContent() {
 
             {/* Backend connection test */}
 
-                <View style={[s.connectionCard, { display: 'none' }]}>        
+                <View style={[s.connectionCard, { display: 'none' }]}>
                 <View style={s.row}>
                 <View style={s.connectionIcon}>
                   <Ionicons
@@ -481,7 +481,7 @@ function AppContent() {
               )}
             </View>
 
-            
+
             <TouchableOpacity
               style={s.previewButton}
               onPress={() => setScreen('admin-demo')}
