@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -16,36 +16,102 @@ import { COLORS as C } from '../theme/colors';
 
 const API = 'http://127.0.0.1:5000';
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 async function apiRequest(path, method = 'GET', data) {
   if (!__DEV__ || Platform.OS !== 'android') {
     throw new Error('Android local development only.');
   }
 
-  const headers = { Origin: API };
+  const controller = new AbortController();
+
+  const timer = setTimeout(
+    () => controller.abort(),
+    REQUEST_TIMEOUT_MS
+  );
+
+  const headers = {
+    Origin: API,
+    Accept: 'application/json',
+  };
 
   const options = {
     method,
     credentials: 'include',
     headers,
+    signal: controller.signal,
   };
 
-  if (data instanceof FormData) {
-    options.body = data;
-  } else if (data !== undefined) {
-    headers['Content-Type'] = 'application/json';
-    options.body = JSON.stringify(data);
+  try {
+    if (data instanceof FormData) {
+      options.body = data;
+    } else if (data !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(API + path, options);
+    const text = await response.text();
+
+    let result;
+
+    try {
+      result = JSON.parse(text);
+    } catch {
+      result = null;
+    }
+
+    if (response.status === 401) {
+      throw new Error(
+        result?.message ||
+        'Authentication required. Please log in again.'
+      );
+    }
+
+    if (response.status === 403) {
+      throw new Error('Access denied by the server.');
+    }
+
+    if (response.status === 413) {
+      throw new Error('Uploaded file is too large.');
+    }
+
+    if (response.status >= 500) {
+      throw new Error('Backend error. Please try again later.');
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result?.message ||
+        'Request failed: ' + response.status
+      );
+    }
+
+    if (!result || typeof result !== 'object' ||
+        Array.isArray(result)) {
+      throw new Error('Invalid response from backend.');
+    }
+
+    return result;
+
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error(
+        'Request timed out. Refresh before retrying a save.'
+      );
+    }
+
+    if (error instanceof TypeError) {
+      throw new Error(
+        'Cannot connect to backend. Check server connection.'
+      );
+    }
+
+    throw error;
+
+  } finally {
+    clearTimeout(timer);
   }
-
-  const response = await fetch(API + path, options);
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw new Error(
-      result.message || 'Request failed: ' + response.status
-    );
-  }
-
-  return result;
 }
 
 export default function DemoProductScreen({ onBack }) {
@@ -54,14 +120,84 @@ export default function DemoProductScreen({ onBack }) {
   const [authenticated, setAuthenticated] = useState(false);
   const [product, setProduct] = useState(null);
   const [catalogue, setCatalogue] = useState([]);
-  const [search, setSearch] = useState('');
+  const [catalogueLoaded, setCatalogueLoaded] = useState(false);
 
-  const filtered = catalogue.filter((item) =>
-    [item.name, item.company, item.pack]
-      .join(' ')
-      .toLowerCase()
-      .includes(search.trim().toLowerCase())
-  );
+  const dashboard = {
+    total: catalogue.length,
+
+    inStock: catalogue.filter(
+      p => p.stock_quantity > 0
+    ).length,
+
+    lowStock: catalogue.filter(
+      p => p.stock_quantity > 0 && p.stock_quantity <= 10
+    ).length,
+
+    outOfStock: catalogue.filter(
+      p => p.stock_quantity === 0
+    ).length,
+
+    unknownStock: catalogue.filter(
+      p => p.stock_quantity == null
+    ).length,
+
+    missingPhotos: catalogue.filter(
+      p => !p.has_photo
+    ).length,
+  };
+  const [search, setSearch] = useState('');
+  const [stockFilter, setStockFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('name');
+
+  const filtered = catalogue.filter((item) => {
+    const matchesSearch = [
+      item.name,
+      item.company,
+      item.pack
+    ].join(' ').toLowerCase()
+      .includes(search.trim().toLowerCase());
+
+    if (!matchesSearch) return false;
+
+    switch (stockFilter) {
+      case 'available':
+        return item.stock_quantity > 0;
+
+      case 'low':
+        return item.stock_quantity > 0
+          && item.stock_quantity <= 10;
+
+      case 'out':
+        return item.stock_quantity === 0;
+
+      case 'unknown':
+        return item.stock_quantity == null;
+
+      case 'missing_photo':
+        return !item.has_photo;
+
+      default:
+        return true;
+    }
+  }).sort((a, b) => {
+    switch (sortBy) {
+      case 'rate_low':
+        return (a.rate ?? Infinity) -
+               (b.rate ?? Infinity);
+
+      case 'rate_high':
+        return (b.rate ?? -Infinity) -
+               (a.rate ?? -Infinity);
+
+      case 'stock':
+        return (b.stock_quantity ?? -1) -
+               (a.stock_quantity ?? -1);
+
+      default:
+        return a.name.localeCompare(b.name);
+    }
+  });
+
   const [mrp, setMrp] = useState('');
   const [rate, setRate] = useState('');
 
@@ -75,9 +211,11 @@ export default function DemoProductScreen({ onBack }) {
   const [photo, setPhoto] = useState(null);
   const [savedPhoto, setSavedPhoto] = useState(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const run = async (action) => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
 
     setBusy(true);
 
@@ -86,8 +224,45 @@ export default function DemoProductScreen({ onBack }) {
     } catch (error) {
       Alert.alert('Request failed', error.message);
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
+  };
+
+  const hasUnsavedChanges = Boolean(
+    product && (
+      mrp !== String(product.mrp ?? '') ||
+      rate !== String(product.rate ?? '') ||
+      Object.keys(details).some(
+        key => details[key] !== String(product[key] ?? '')
+      ) ||
+      photo !== null
+    )
+  );
+
+  const confirmDiscard = (action) => {
+    if (busyRef.current) return;
+
+    if (!hasUnsavedChanges) {
+      action();
+      return;
+    }
+
+    Alert.alert(
+      'Unsaved Changes',
+      'Your changes have not been saved.',
+      [
+        {
+          text: 'Keep Editing',
+          style: 'cancel',
+        },
+        {
+          text: 'Discard Changes',
+          style: 'destructive',
+          onPress: action,
+        },
+      ]
+    );
   };
 
   const applyProduct = (item) => {
@@ -107,18 +282,34 @@ export default function DemoProductScreen({ onBack }) {
   const loadCatalogue = async () => {
     const result = await apiRequest('/api/demo/catalogue');
     setCatalogue(result.products);
+    setCatalogueLoaded(true);
   };
 
-  const loadProduct = async () => {
-    const result = await apiRequest('/api/demo/product');
-    applyProduct(result.product);
+  const loadProduct = async (
+    id = product?.source_row ?? 239,
+    preserveDraft = false
+  ) => {
+    const result = await apiRequest(
+      `/api/demo/product?id=${id}`
+    );
 
+    if (result.product.source_row !== id) {
+      throw new Error('Product ID mismatch.');
+    }
+
+    if (preserveDraft) {
+      setProduct(result.product);
+    } else {
+      applyProduct(result.product);
+    }
+
+    setPhoto(null);
     setSavedPhoto(null);
 
     if (result.product.image_path) {
       try {
         const response = await fetch(
-          API + '/api/demo/product/photo',
+          API + `/api/demo/product/photo?id=${id}`,
           { credentials: 'include' }
         );
 
@@ -128,13 +319,19 @@ export default function DemoProductScreen({ onBack }) {
 
         const blob = await response.blob();
 
-        const reader = new FileReader();
+        const photoUrl = await new Promise(
+          (resolve, reject) => {
+            const reader = new FileReader();
 
-        reader.onloadend = () => {
-          setSavedPhoto(reader.result);
-        };
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () =>
+              reject(new Error('Photo reading failed.'));
 
-        reader.readAsDataURL(blob);
+            reader.readAsDataURL(blob);
+          }
+        );
+
+        setSavedPhoto(photoUrl);
       } catch {
         Alert.alert('Product loaded', 'Photo could not be loaded.');
       }
@@ -162,7 +359,7 @@ export default function DemoProductScreen({ onBack }) {
 
   const saveRates = () => run(async () => {
     const result = await apiRequest(
-      '/api/demo/product',
+      `/api/demo/product?id=${product.source_row}`,
       'PUT',
       { mrp, rate, ...details }
     );
@@ -212,13 +409,14 @@ export default function DemoProductScreen({ onBack }) {
     });
 
     await apiRequest(
-      '/api/demo/product/photo',
+      `/api/demo/product/photo?id=${product.source_row}`,
       'POST',
       form
     );
 
     setPhoto(null);
-    await loadProduct();
+    await loadProduct(product.source_row, true);
+    await loadCatalogue();
 
     Alert.alert('Success', 'Product photo saved.');
   });
@@ -258,7 +456,7 @@ export default function DemoProductScreen({ onBack }) {
       contentContainerStyle={s.content}
       keyboardShouldPersistTaps="handled"
     >
-      {button('Back', exit, true)}
+      {button('Back', () => confirmDiscard(exit), true)}
 
       <Text style={s.heading}>Product Management</Text>
       <Text style={s.muted}>
@@ -271,6 +469,7 @@ export default function DemoProductScreen({ onBack }) {
 
           <TextInput
             style={s.input}
+                  editable={!busy}
             placeholder="Demo mobile number"
             keyboardType="phone-pad"
             value={phone}
@@ -279,6 +478,7 @@ export default function DemoProductScreen({ onBack }) {
 
           <TextInput
             style={s.input}
+                  editable={!busy}
             placeholder="Demo password"
             secureTextEntry
             autoCapitalize="none"
@@ -292,15 +492,71 @@ export default function DemoProductScreen({ onBack }) {
         <>
           {button(
             'Reload Product',
-            () => run(loadProduct),
+            () => confirmDiscard(() => run(loadProduct)),
             true
           )}
+
+          <View style={s.card}>
+            <Text style={s.title}>Admin Dashboard</Text>
+
+            <Text style={s.muted}>
+              Product and inventory overview
+            </Text>
+
+            <View style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}>
+              {[
+                ['Total Products', dashboard.total, C.primary],
+                ['In Stock', dashboard.inStock, '#16814B'],
+                ['Low Stock', dashboard.lowStock, '#C58A12'],
+                ['Out of Stock', dashboard.outOfStock, '#C44444'],
+                ['Missing Photo Records', dashboard.missingPhotos, '#7740CA'],
+                ['Stock Not Entered', dashboard.unknownStock, C.muted],
+              ].map(([label, value, color]) => (
+                <View
+                  key={label}
+                  style={{
+                    width: '47%',
+                    padding: 14,
+                    backgroundColor: C.background,
+                    borderRadius: 14,
+                    gap: 6,
+                  }}
+                >
+                  <Text style={{
+                    color,
+                    fontSize: 28,
+                    fontWeight: '800',
+                  }}>
+                    {catalogueLoaded ? value : '-'}
+                  </Text>
+
+                  <Text style={s.muted}>{label}</Text>
+                </View>
+              ))}
+            </View>
+
+            {button(
+              'Refresh Dashboard',
+              () => run(loadCatalogue),
+              true
+            )}
+
+            <Text style={s.muted}>
+              Low stock: 1 to 10 units
+            </Text>
+          </View>
 
           <View style={s.card}>
             <Text style={s.title}>Product Catalogue</Text>
 
             <TextInput
               style={s.input}
+                  editable={!busy}
               placeholder="Search product, company, packing"
               value={search}
               onChangeText={setSearch}
@@ -311,6 +567,84 @@ export default function DemoProductScreen({ onBack }) {
               () => run(loadCatalogue),
               true
             )}
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={{
+                flexDirection: 'row',
+                gap: 8,
+              }}>
+                {[
+                  ['all', 'All Products'],
+                  ['available', 'In Stock'],
+                  ['low', 'Low Stock'],
+                  ['out', 'Out of Stock'],
+                  ['unknown', 'Stock Unknown'],
+                  ['missing_photo', 'Missing Photos'],
+                ].map(([value, label]) => (
+                  <TouchableOpacity
+                    key={value}
+                    onPress={() => setStockFilter(value)}
+                    style={{
+                      padding: 12,
+                      borderRadius: 12,
+                      backgroundColor:
+                        stockFilter === value
+                          ? C.primary
+                          : C.primaryLight,
+                    }}
+                  >
+                    <Text style={{
+                      fontWeight: '700',
+                      color: stockFilter === value
+                        ? C.white
+                        : C.primary,
+                    }}>
+                      {label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </ScrollView>
+
+            <Text style={s.label}>Sort Products</Text>
+
+            <View style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              gap: 8,
+            }}>
+              {[
+                ['name', 'Name A-Z'],
+                ['rate_low', 'Rate Low-High'],
+                ['rate_high', 'Rate High-Low'],
+                ['stock', 'Highest Stock'],
+              ].map(([value, label]) => (
+                <TouchableOpacity
+                  key={value}
+                  onPress={() => setSortBy(value)}
+                  style={{
+                    padding: 10,
+                    borderRadius: 10,
+                    backgroundColor: sortBy === value
+                      ? C.primary
+                      : C.primaryLight,
+                  }}
+                >
+                  <Text style={{
+                    color: sortBy === value
+                      ? C.white
+                      : C.primary,
+                    fontWeight: '700',
+                  }}>
+                    {label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
 
             <Text style={s.muted}>
               {filtered.length} of {catalogue.length} products
@@ -342,6 +676,28 @@ export default function DemoProductScreen({ onBack }) {
                 <Text style={s.muted}>
                   Stock: {item.stock_quantity ?? 'Not entered'}
                 </Text>
+
+                <Text style={s.muted}>
+                  Product ID: {item.source_row}
+                </Text>
+
+                {button(
+                  product?.source_row === item.source_row
+                    ? 'Selected Product'
+                    : 'Edit Product',
+                  () => {
+                    if (product?.source_row === item.source_row) {
+                      return;
+                    }
+
+                    confirmDiscard(
+                      () => run(
+                        () => loadProduct(item.source_row)
+                      )
+                    );
+                  },
+                  true
+                )}
               </View>
             ))}
 
@@ -390,6 +746,10 @@ export default function DemoProductScreen({ onBack }) {
                 </Text>
 
                 <Text style={s.muted}>
+                  Editing Product ID: {product.source_row}
+                </Text>
+
+                <Text style={s.muted}>
                   Packing: {product.pack || 'Not entered'}
                 </Text>
 
@@ -397,6 +757,7 @@ export default function DemoProductScreen({ onBack }) {
 
                 <TextInput
                   style={s.input}
+                  editable={!busy}
                   value={mrp}
                   onChangeText={setMrp}
                   keyboardType="decimal-pad"
@@ -408,6 +769,7 @@ export default function DemoProductScreen({ onBack }) {
 
                 <TextInput
                   style={s.input}
+                  editable={!busy}
                   value={rate}
                   onChangeText={setRate}
                   keyboardType="decimal-pad"
@@ -425,6 +787,7 @@ export default function DemoProductScreen({ onBack }) {
 
                     <TextInput
                       style={s.input}
+                  editable={!busy}
                       value={details[field]}
                       placeholder={label}
                       multiline={field === 'description'}
@@ -442,6 +805,18 @@ export default function DemoProductScreen({ onBack }) {
                     />
                   </View>
                 ))}
+
+                {hasUnsavedChanges && (
+                  <Text style={{
+                    color: '#B7791F',
+                    fontWeight: '700',
+                    padding: 10,
+                    backgroundColor: '#FFF3D8',
+                    borderRadius: 10,
+                  }}>
+                    You have unsaved changes
+                  </Text>
+                )}
 
                 {button('Save Changes', saveRates)}
 

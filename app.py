@@ -154,7 +154,8 @@ def prepare_demo_image(image_bytes):
         raise ValueError("Invalid image file.") from error
 
 
-def save_demo_product_image(image_bytes):
+def save_demo_product_image(image_bytes, source_row=239):
+    validate_demo_product_id(source_row)
     from pathlib import Path
     from uuid import uuid4
 
@@ -167,7 +168,7 @@ def save_demo_product_image(image_bytes):
     folder = root / "uploads" / "demo_products"
     folder.mkdir(parents=True, exist_ok=True)
 
-    filename = f"product_239_{uuid4().hex}.jpg"
+    filename = f"product_{source_row}_{uuid4().hex}.jpg"
     destination = folder / filename
 
     relative_path = destination.relative_to(root).as_posix()
@@ -180,8 +181,8 @@ def save_demo_product_image(image_bytes):
 
             old = conn.execute("""
                 SELECT image_path FROM demo_catalogue
-                WHERE source_row = 239 AND name = ?
-            """, ("PAREE PAD REGULAR ( 25)",)).fetchone()
+                WHERE source_row = ?
+            """, (source_row,)).fetchone()
 
             if old is None:
                 raise ValueError("Demo product not found.")
@@ -192,10 +193,10 @@ def save_demo_product_image(image_bytes):
                 UPDATE demo_catalogue
                 SET image_path = ?,
                     updated_at = CURRENT_TIMESTAMP
-                WHERE source_row = 239 AND name = ?
+                WHERE source_row = ?
             """, (
                 relative_path,
-                "PAREE PAD REGULAR ( 25)"
+                source_row
             ))
 
     except Exception:
@@ -211,7 +212,30 @@ def save_demo_product_image(image_bytes):
     }
 
 
-def get_demo_product():
+
+def validate_demo_product_id(source_row):
+    if type(source_row) is not int or not 237 <= source_row <= 250:
+        raise ValueError("Invalid demo product ID.")
+
+    return source_row
+
+
+def selected_demo_product_id():
+    values = request.args.getlist("id")
+
+    if not values:
+        return 239
+
+    allowed = {str(i) for i in range(237, 251)}
+
+    if len(values) != 1 or values[0] not in allowed:
+        raise ValueError("Invalid demo product ID.")
+
+    return int(values[0])
+
+
+def get_demo_product(source_row=239):
+    validate_demo_product_id(source_row)
     conn = get_db_connection()
 
     try:
@@ -220,9 +244,8 @@ def get_demo_product():
                    description, image_path, company,
                    stock_quantity, scheme, updated_at
             FROM demo_catalogue
-            WHERE source_row = 239
-            AND name = ?
-        """, ("PAREE PAD REGULAR ( 25)",))
+            WHERE source_row = ?
+        """, (source_row,))
 
         row = result.fetchone()
 
@@ -237,7 +260,8 @@ def get_demo_product():
         conn.close()
 
 
-def save_demo_product_details(data):
+def save_demo_product_details(data, source_row=239):
+    validate_demo_product_id(source_row)
     mrp = validate_demo_price(data["mrp"])
     rate = validate_demo_price(data["rate"])
 
@@ -300,9 +324,9 @@ def save_demo_product_details(data):
                 "UPDATE demo_catalogue SET "
                 + assignments
                 + ", updated_at = CURRENT_TIMESTAMP "
-                + "WHERE source_row = 239 AND name = ?",
+                + "WHERE source_row = ?",
                 tuple(updates.values())
-                + ("PAREE PAD REGULAR ( 25)",)
+                + (source_row,)
             )
 
             if result.rowcount != 1:
@@ -750,8 +774,18 @@ def demo_product_photo_api():
             "message": "Login required."
         }), 401
 
+
+    try:
+        source_row = selected_demo_product_id()
+        product = get_demo_product(source_row)
+
+    except ValueError as error:
+        return jsonify({
+            "success": False,
+            "message": str(error)
+        }), 400
+
     if request.method == "GET":
-        product = get_demo_product()
         image_path = product.get("image_path")
 
         if not image_path:
@@ -765,7 +799,7 @@ def demo_product_photo_api():
 
         if (
             photo.parent != folder
-            or not re.fullmatch(r"product_239_[a-f0-9]{32}[.]jpg", photo.name)
+            or not re.fullmatch(rf"product_{source_row}_[a-f0-9]{{32}}[.]jpg", photo.name)
             or not photo.is_file()
         ):
             return jsonify({
@@ -793,7 +827,7 @@ def demo_product_photo_api():
 
     try:
         result = save_demo_product_image(
-            image.read(5 * 1024 * 1024 + 1)
+            image.read(5 * 1024 * 1024 + 1), source_row
         )
         return jsonify(result)
 
@@ -818,7 +852,12 @@ def demo_catalogue_api():
     try:
         result = conn.execute("""
             SELECT source_row, name, pack, mrp,
-                   rate, stock_quantity, company
+                   rate, stock_quantity, company,
+                   CASE
+                       WHEN image_path IS NULL
+                         OR TRIM(image_path) = ''
+                       THEN 0 ELSE 1
+                   END AS has_photo
             FROM demo_catalogue
             WHERE source_row BETWEEN 237 AND 250
             ORDER BY name
@@ -851,10 +890,21 @@ def demo_product_api():
             "message": "Login required."
         }), 401
 
+
+    try:
+        source_row = selected_demo_product_id()
+        product = get_demo_product(source_row)
+
+    except ValueError as error:
+        return jsonify({
+            "success": False,
+            "message": str(error)
+        }), 400
+
     if request.method == "GET":
         return jsonify({
             "success": True,
-            "product": get_demo_product()
+            "product": get_demo_product(source_row)
         })
 
     if not same_origin_request():
@@ -878,12 +928,12 @@ def demo_product_api():
         }), 400
 
     try:
-        save_demo_product_details(data)
+        save_demo_product_details(data, source_row)
 
         return jsonify({
             "success": True,
             "message": "Changes saved successfully.",
-            "product": get_demo_product()
+            "product": get_demo_product(source_row)
         })
 
     except ValueError as error:
