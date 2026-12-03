@@ -8,111 +8,12 @@ import {
   Image,
   Alert,
   StyleSheet,
-  Platform,
 } from 'react-native';
 
 import * as ImagePicker from 'expo-image-picker';
 import { COLORS as C } from '../theme/colors';
 
-const API = 'http://127.0.0.1:5000';
-
-const REQUEST_TIMEOUT_MS = 15000;
-
-async function apiRequest(path, method = 'GET', data) {
-  if (!__DEV__ || Platform.OS !== 'android') {
-    throw new Error('Android local development only.');
-  }
-
-  const controller = new AbortController();
-
-  const timer = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS
-  );
-
-  const headers = {
-    Origin: API,
-    Accept: 'application/json',
-  };
-
-  const options = {
-    method,
-    credentials: 'include',
-    headers,
-    signal: controller.signal,
-  };
-
-  try {
-    if (data instanceof FormData) {
-      options.body = data;
-    } else if (data !== undefined) {
-      headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(data);
-    }
-
-    const response = await fetch(API + path, options);
-    const text = await response.text();
-
-    let result;
-
-    try {
-      result = JSON.parse(text);
-    } catch {
-      result = null;
-    }
-
-    if (response.status === 401) {
-      throw new Error(
-        result?.message ||
-        'Authentication required. Please log in again.'
-      );
-    }
-
-    if (response.status === 403) {
-      throw new Error('Access denied by the server.');
-    }
-
-    if (response.status === 413) {
-      throw new Error('Uploaded file is too large.');
-    }
-
-    if (response.status >= 500) {
-      throw new Error('Backend error. Please try again later.');
-    }
-
-    if (!response.ok) {
-      throw new Error(
-        result?.message ||
-        'Request failed: ' + response.status
-      );
-    }
-
-    if (!result || typeof result !== 'object' ||
-        Array.isArray(result)) {
-      throw new Error('Invalid response from backend.');
-    }
-
-    return result;
-
-  } catch (error) {
-    if (controller.signal.aborted) {
-      throw new Error(
-        'Request timed out. Refresh before retrying a save.'
-      );
-    }
-
-    if (error instanceof TypeError) {
-      throw new Error(
-        'Cannot connect to backend. Check server connection.'
-      );
-    }
-
-    throw error;
-
-  } finally {
-    clearTimeout(timer);
-  }
-}
+import { apiRequest, apiPhoto } from '../services/demoApi';
 
 export default function DemoProductScreen({ onBack }) {
   const [phone, setPhone] = useState('');
@@ -222,7 +123,17 @@ export default function DemoProductScreen({ onBack }) {
     try {
       await action();
     } catch (error) {
-      Alert.alert('Request failed', error.message);
+      if (error.status === 401 && authenticated) {
+        setAuthenticated(false);
+        setPassword('');
+
+        Alert.alert(
+          'Session Expired',
+          'Log in again. Unsaved product details are preserved.'
+        );
+      } else {
+        Alert.alert('Request failed', error.message);
+      }
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -308,16 +219,7 @@ export default function DemoProductScreen({ onBack }) {
 
     if (result.product.image_path) {
       try {
-        const response = await fetch(
-          API + `/api/demo/product/photo?id=${id}`,
-          { credentials: 'include' }
-        );
-
-        if (!response.ok) {
-          throw new Error('Photo retrieval failed.');
-        }
-
-        const blob = await response.blob();
+        const blob = await apiPhoto(id);
 
         const photoUrl = await new Promise(
           (resolve, reject) => {
@@ -332,7 +234,11 @@ export default function DemoProductScreen({ onBack }) {
         );
 
         setSavedPhoto(photoUrl);
-      } catch {
+      } catch (error) {
+        if (error.status === 401) {
+          throw error;
+        }
+
         Alert.alert('Product loaded', 'Photo could not be loaded.');
       }
     }
@@ -349,9 +255,13 @@ export default function DemoProductScreen({ onBack }) {
         password,
       });
 
-      setAuthenticated(true);
       await loadCatalogue();
-      await loadProduct();
+
+      if (!product) {
+        await loadProduct();
+      }
+
+      setAuthenticated(true);
     } finally {
       setPassword('');
     }
