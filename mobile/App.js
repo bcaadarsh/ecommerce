@@ -874,7 +874,7 @@ function AppContent() {
                 : 'none',
           }}
         >
-          <CatalogueScreen />
+          <CatalogueScreen active={tab === 'Catalogue'} />
         </View>
 
         {/* Orders screen */}

@@ -105,7 +105,7 @@ export async function apiRequest(path, method = 'GET', data) {
 
 
 
-export async function apiPhoto(id) {
+export async function apiPhoto(id, customer = false) {
   if (!__DEV__ || Platform.OS !== 'android') {
     throw new Error('Android local development only.');
   }
@@ -119,9 +119,13 @@ export async function apiPhoto(id) {
 
   try {
     const response = await fetch(
-      API + `/api/demo/product/photo?id=${id}`,
+      API + (
+        customer
+          ? `/api/demo/customer/photo?id=${id}`
+          : `/api/demo/product/photo?id=${id}`
+      ),
       {
-        credentials: 'include',
+        credentials: customer ? 'omit' : 'include',
         signal: controller.signal,
       }
     );

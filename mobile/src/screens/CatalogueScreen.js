@@ -1,5 +1,5 @@
+import React, { useState, useEffect, useRef } from 'react';
 
-import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,118 +8,184 @@ import {
   ScrollView,
   StyleSheet,
   Modal,
+  ActivityIndicator,
+  Image,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { COLORS as C } from '../theme/colors';
-import { PRODUCTS, CATEGORIES } from '../data/products';
+import { apiRequest, apiPhoto } from '../services/demoApi';
 
-export default function CatalogueScreen() {
+function money(value) {
+  return value == null
+    ? 'Not entered'
+    : 'INR ' + Number(value).toFixed(2);
+}
+
+function stockLabel(value) {
+  if (value == null) return 'Stock not entered';
+  if (value === 0) return 'Out of stock';
+  return value + ' in stock';
+}
+
+function ProductPhoto({ product }) {
+  const [uri, setUri] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [loading, setLoading] = useState(
+    Boolean(product.has_photo)
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    if (!product.has_photo) return;
+
+    async function loadPhoto() {
+      try {
+        const blob = await apiPhoto(
+          product.source_row, true
+        );
+
+        const result = await new Promise(
+          (resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () =>
+              reject(new Error('Photo reading failed.'));
+
+            reader.readAsDataURL(blob);
+          }
+        );
+
+        if (active) setUri(result);
+
+      } catch {
+        if (active) setFailed(true);
+
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadPhoto();
+
+    return () => {
+      active = false;
+    };
+
+  }, [product.source_row, product.has_photo]);
+
+  return (
+    <View style={[
+      s.detailImage,
+      { backgroundColor: C.primaryLight }
+    ]}>
+      {loading ? (
+        <ActivityIndicator
+          size="large"
+          color={C.primary}
+        />
+      ) : uri && !failed ? (
+        <Image
+          source={{ uri }}
+          resizeMode="contain"
+          onError={() => setFailed(true)}
+          style={{
+            width: '100%',
+            height: '100%',
+            borderRadius: 24,
+          }}
+        />
+      ) : (
+        <>
+          <Ionicons
+            name="image-outline"
+            size={70}
+            color={C.muted}
+          />
+
+          <Text style={s.muted}>
+            {failed
+              ? 'Photo unavailable'
+              : 'Photo not uploaded'}
+          </Text>
+        </>
+      )}
+    </View>
+  );
+}
+
+
+export default function CatalogueScreen({ active = true }) {
+  const [products, setProducts] = useState([]);
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('All');
-  const [cart, setCart] = useState({});
-  const [cartVisible, setCartVisible] = useState(false);
-  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
+  const [photoVersion, setPhotoVersion] = useState(0);
 
-  const filtered = PRODUCTS.filter(product => {
-    const query = search.toLowerCase().trim();
+  const busyRef = useRef(false);
+  const mountedRef = useRef(false);
 
-    const matchesSearch =
-      product.name.toLowerCase().includes(query) ||
-      product.company.toLowerCase().includes(query);
+  const refresh = async () => {
+    if (busyRef.current) return;
 
-    const matchesCategory =
-      category === 'All' || product.category === category;
+    busyRef.current = true;
+    setLoading(true);
+    setError('');
 
-    return matchesSearch && matchesCategory;
-  });
-
-  const changeQuantity = (product, amount) => {
-    setCart(previous => {
-      const quantity = Math.max(
-        0,
-        Math.min(
-          product.stock,
-          (previous[product.id] || 0) + amount
-        )
+    try {
+      const result = await apiRequest(
+        '/api/demo/customer/catalogue'
       );
 
-      return {
-        ...previous,
-        [product.id]: quantity,
-      };
-    });
+      if (!Array.isArray(result.products)) {
+        throw new Error('Invalid catalogue response.');
+      }
+
+      if (mountedRef.current) {
+        setProducts(result.products);
+        setPhotoVersion(previous => previous + 1);
+      }
+
+    } catch (err) {
+      if (mountedRef.current) {
+        setError(err.message);
+      }
+    } finally {
+      busyRef.current = false;
+
+      if (mountedRef.current) {
+        setLoading(false);
+      }
+    }
   };
 
-  const cartProducts = PRODUCTS.filter(
-    product => (cart[product.id] || 0) > 0
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (active) refresh();
+  }, [active]);
+
+  const filtered = products.filter(product =>
+    [product.name, product.company, product.pack]
+      .join(' ')
+      .toLowerCase()
+      .includes(search.trim().toLowerCase())
   );
 
-  const totalItems = Object.values(cart).reduce(
-    (sum, quantity) => sum + quantity,
-    0
+  const selected = products.find(
+    p => p.source_row === selectedId
   );
-
-  const totalPrice = cartProducts.reduce(
-    (sum, product) =>
-      sum + product.price * cart[product.id],
-    0
-  );
-
-  function QuantityControl({ product }) {
-    const quantity = cart[product.id] || 0;
-
-    if (product.stock === 0) {
-      return (
-        <View style={s.disabledButton}>
-          <Text style={s.muted}>Out of stock</Text>
-        </View>
-      );
-    }
-
-    if (quantity === 0) {
-      return (
-        <TouchableOpacity
-          style={s.addButton}
-          onPress={() => changeQuantity(product, 1)}
-        >
-          <Ionicons name="add" size={19} color="white" />
-          <Text style={s.addText}>ADD</Text>
-        </TouchableOpacity>
-      );
-    }
-
-    return (
-      <View style={s.quantityBox}>
-        <TouchableOpacity
-          style={s.quantityButton}
-          onPress={() => changeQuantity(product, -1)}
-        >
-          <Ionicons name="remove" size={20} color={C.primary} />
-        </TouchableOpacity>
-
-        <Text style={s.quantityText}>{quantity}</Text>
-
-        <TouchableOpacity
-          style={s.quantityButton}
-          disabled={quantity >= product.stock}
-          onPress={() => changeQuantity(product, 1)}
-        >
-          <Ionicons
-            name="add"
-            size={20}
-            color={
-              quantity >= product.stock
-                ? C.muted
-                : C.primary
-            }
-          />
-        </TouchableOpacity>
-      </View>
-    );
-  }
 
   return (
     <View style={s.root}>
@@ -127,32 +193,13 @@ export default function CatalogueScreen() {
         colors={[C.primaryDark, C.primary, C.gradientBlue]}
         style={s.header}
       >
-        <View style={s.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.eyebrow}>MAA KRIPA PHARMA</Text>
-            <Text style={s.heading}>Product Catalogue</Text>
-            <Text style={s.subtitle}>
-              Wholesale ordering made simple
-            </Text>
-          </View>
+        <Text style={s.eyebrow}>MAA KRIPA PHARMA</Text>
 
-          <TouchableOpacity
-            style={s.cartIcon}
-            onPress={() => setCartVisible(true)}
-          >
-            <Ionicons
-              name="cart-outline"
-              size={26}
-              color="white"
-            />
+        <Text style={s.heading}>Product Catalogue</Text>
 
-            {totalItems > 0 && (
-              <View style={s.cartBadge}>
-                <Text style={s.badgeText}>{totalItems}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-        </View>
+        <Text style={s.subtitle}>
+          Local non-medicine catalogue
+        </Text>
 
         <View style={s.searchBox}>
           <Ionicons
@@ -164,75 +211,68 @@ export default function CatalogueScreen() {
           <TextInput
             style={s.searchInput}
             placeholder="Search product or company..."
-            placeholderTextColor={C.muted}
             value={search}
             onChangeText={setSearch}
           />
-
-          {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch('')}>
-              <Ionicons
-                name="close-circle"
-                size={21}
-                color={C.muted}
-              />
-            </TouchableOpacity>
-          )}
         </View>
       </LinearGradient>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={s.categoryScroll}
-        contentContainerStyle={s.categories}
-      >
-        {CATEGORIES.map(item => (
-          <TouchableOpacity
-            key={item}
-            onPress={() => setCategory(item)}
-            style={[
-              s.chip,
-              category === item && s.activeChip,
-            ]}
-          >
-            <Text
-              style={[
-                s.chipText,
-                category === item && { color: 'white' },
-              ]}
-            >
-              {item}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
 
       <View style={s.results}>
         <Text style={s.sectionTitle}>
           {filtered.length} Products
         </Text>
 
-        <Text style={s.muted}>Demo inventory</Text>
+        <TouchableOpacity
+          style={s.addButton}
+          disabled={loading}
+          onPress={refresh}
+        >
+          <Ionicons
+            name="refresh-outline"
+            size={18}
+            color="white"
+          />
+
+          <Text style={s.addText}>Refresh</Text>
+        </TouchableOpacity>
       </View>
+
+      {loading && (
+        <ActivityIndicator
+          size="large"
+          color={C.primary}
+        />
+      )}
+
+      {!!error && (
+        <View style={s.card}>
+          <Text style={{ color: C.danger }}>
+            {error}
+          </Text>
+
+          <Text style={s.muted}>
+            Displayed information may be outdated.
+          </Text>
+        </View>
+      )}
 
       <View style={s.productList}>
         {filtered.map(product => (
-          <View key={product.id} style={s.card}>
-            <TouchableOpacity
-              style={s.row}
-              activeOpacity={0.8}
-              onPress={() => setSelected(product)}
-            >
-              <View
-                style={[
-                  s.productImage,
-                  { backgroundColor: product.color },
-                ]}
-              >
+          <TouchableOpacity
+            key={product.source_row}
+            style={s.card}
+            onPress={() =>
+              setSelectedId(product.source_row)
+            }
+          >
+            <View style={s.row}>
+              <View style={[
+                s.productImage,
+                { backgroundColor: C.primaryLight }
+              ]}>
                 <Ionicons
-                  name={product.icon}
-                  size={38}
+                  name="cube-outline"
+                  size={36}
                   color={C.primary}
                 />
               </View>
@@ -243,233 +283,110 @@ export default function CatalogueScreen() {
                 </Text>
 
                 <Text style={s.company}>
-                  {product.company}
+                  {product.company || 'Company not entered'}
                 </Text>
 
-                <Text style={s.pack}>{product.pack}</Text>
+                <Text style={s.pack}>
+                  {product.pack || 'Packing not entered'}
+                </Text>
 
-                <View
-                  style={[
-                    s.stockBadge,
-                    {
-                      backgroundColor:
-                        product.stock === 0
-                          ? C.dangerLight
-                          : C.successLight,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      s.stockText,
-                      {
-                        color:
-                          product.stock === 0
-                            ? C.danger
-                            : C.success,
-                      },
-                    ]}
-                  >
-                    {product.stock === 0
-                      ? 'Out of stock'
-                      : `${product.stock} in stock`}
-                  </Text>
-                </View>
+                <Text style={s.muted}>
+                  {stockLabel(product.stock_quantity)}
+                </Text>
+
+                <Text style={s.muted}>
+                  {product.has_photo
+                    ? 'Product photo available'
+                    : 'Photo not uploaded'}
+                </Text>
               </View>
-
-              <Ionicons
-                name="chevron-forward"
-                size={18}
-                color={C.muted}
-              />
-            </TouchableOpacity>
+            </View>
 
             <View style={s.divider} />
 
-            <View style={s.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.priceLabel}>
-                  Wholesale price
-                </Text>
+            <Text style={s.price}>
+              {money(product.rate)}
+            </Text>
 
-                <View style={s.priceRow}>
-                  <Text style={s.price}>₹{product.price}</Text>
-                  <Text style={s.mrp}>₹{product.mrp}</Text>
-                </View>
-              </View>
-
-              <QuantityControl product={product} />
-            </View>
-          </View>
+            <Text style={s.mrp}>
+              MRP: {money(product.mrp)}
+            </Text>
+          </TouchableOpacity>
         ))}
 
-        {filtered.length === 0 && (
+        {!loading && !error && filtered.length === 0 && (
           <View style={s.empty}>
-            <Ionicons
-              name="search-outline"
-              size={48}
-              color={C.muted}
-            />
-            <Text style={s.sectionTitle}>No products found</Text>
-            <Text style={s.muted}>Try another search.</Text>
+            <Text style={s.sectionTitle}>
+              No products found
+            </Text>
           </View>
         )}
       </View>
 
-      {totalItems > 0 && (
-        <TouchableOpacity
-          style={s.cartBar}
-          onPress={() => setCartVisible(true)}
-        >
-          <View style={{ flex: 1 }}>
-            <Text style={s.cartSmall}>
-              {totalItems} items in cart
-            </Text>
-            <Text style={s.cartTotal}>
-              ₹{totalPrice.toLocaleString('en-IN')}
-            </Text>
-          </View>
-
-          <Text style={s.addText}>View Cart</Text>
-          <Ionicons
-            name="arrow-forward"
-            size={21}
-            color="white"
-          />
-        </TouchableOpacity>
-      )}
-
-      {/* Product details */}
       <Modal
-        visible={selected !== null}
+        visible={Boolean(selected)}
         animationType="slide"
-        onRequestClose={() => setSelected(null)}
+        onRequestClose={() => setSelectedId(null)}
       >
         {selected && (
           <ScrollView contentContainerStyle={s.modalBody}>
             <TouchableOpacity
               style={s.closeButton}
-              onPress={() => setSelected(null)}
+              onPress={() => setSelectedId(null)}
             >
               <Ionicons
                 name="arrow-back"
                 size={25}
                 color={C.primary}
               />
-              <Text style={s.sectionTitle}>Product Details</Text>
+
+              <Text style={s.sectionTitle}>
+                Product Details
+              </Text>
             </TouchableOpacity>
 
-            <View
-              style={[
-                s.detailImage,
-                { backgroundColor: selected.color },
-              ]}
-            >
-              <Ionicons
-                name={selected.icon}
-                size={100}
-                color={C.primary}
-              />
-            </View>
+            <ProductPhoto
+              key={`${selected.source_row}-${photoVersion}`}
+              product={selected}
+            />
 
-            <Text style={s.detailTitle}>{selected.name}</Text>
-            <Text style={s.company}>{selected.company}</Text>
-            <Text style={s.pack}>{selected.pack}</Text>
+            <Text style={s.detailTitle}>
+              {selected.name}
+            </Text>
+
+            <Text style={s.company}>
+              {selected.company || 'Company not entered'}
+            </Text>
+
+            <Text style={s.pack}>
+              {selected.pack || 'Packing not entered'}
+            </Text>
 
             <View style={s.card}>
-              <Text style={s.priceLabel}>Wholesale price</Text>
-              <Text style={s.detailPrice}>₹{selected.price}</Text>
-              <Text style={s.muted}>MRP ₹{selected.mrp}</Text>
-              <Text style={s.pack}>
-                Available stock: {selected.stock}
+              <Text style={s.detailPrice}>
+                {money(selected.rate)}
               </Text>
 
-              <QuantityControl product={selected} />
+              <Text style={s.mrp}>
+                MRP: {money(selected.mrp)}
+              </Text>
+
+              <Text style={s.muted}>
+                {stockLabel(selected.stock_quantity)}
+              </Text>
+
+              <Text style={s.demoNote}>
+                {selected.description ||
+                  'Description not available.'}
+              </Text>
             </View>
 
             <Text style={s.demoNote}>
-              Sample product details. Not live inventory.
+              Read-only development catalogue.
+              Ordering is not enabled.
             </Text>
           </ScrollView>
         )}
-      </Modal>
-
-      {/* Demo cart */}
-      <Modal
-        visible={cartVisible}
-        animationType="slide"
-        onRequestClose={() => setCartVisible(false)}
-      >
-        <ScrollView contentContainerStyle={s.modalBody}>
-          <TouchableOpacity
-            style={s.closeButton}
-            onPress={() => setCartVisible(false)}
-          >
-            <Ionicons
-              name="arrow-back"
-              size={25}
-              color={C.primary}
-            />
-            <Text style={s.sectionTitle}>Review Order</Text>
-          </TouchableOpacity>
-
-          <Text style={s.muted}>
-            {totalItems} items • Demo cart
-          </Text>
-
-          {cartProducts.map(product => (
-            <View key={product.id} style={s.card}>
-              <Text style={s.productName}>{product.name}</Text>
-              <Text style={s.pack}>{product.pack}</Text>
-
-              <View style={s.row}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.price}>
-                    ₹{product.price * cart[product.id]}
-                  </Text>
-                </View>
-
-                <QuantityControl product={product} />
-              </View>
-            </View>
-          ))}
-
-          {cartProducts.length === 0 && (
-            <View style={s.empty}>
-              <Ionicons
-                name="cart-outline"
-                size={60}
-                color={C.muted}
-              />
-              <Text style={s.sectionTitle}>
-                Your cart is empty
-              </Text>
-            </View>
-          )}
-
-          <View style={s.card}>
-            <Text style={s.sectionTitle}>Order Summary</Text>
-            <View style={s.summaryRow}>
-              <Text style={s.muted}>Subtotal</Text>
-              <Text style={s.price}>
-                ₹{totalPrice.toLocaleString('en-IN')}
-              </Text>
-            </View>
-
-            <Text style={s.demoNote}>
-              Taxes and delivery charges are not included.
-              Real checkout will be enabled after secure
-              backend integration.
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            style={s.addButton}
-            onPress={() => setCartVisible(false)}
-          >
-            <Text style={s.addText}>Continue Shopping</Text>
-          </TouchableOpacity>
-        </ScrollView>
       </Modal>
     </View>
   );

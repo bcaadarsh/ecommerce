@@ -68,7 +68,9 @@ def restrict_unverified_routes():
         "get_current_user",
         "demo_product_api",
         "demo_product_photo_api",
-        "demo_catalogue_api"
+        "demo_catalogue_api",
+        "customer_demo_catalogue_api",
+        "customer_demo_photo_api",
     }
 
     if request.endpoint not in allowed_routes:
@@ -786,27 +788,7 @@ def demo_product_photo_api():
         }), 400
 
     if request.method == "GET":
-        image_path = product.get("image_path")
-
-        if not image_path:
-            return jsonify({
-                "message": "No photo uploaded."
-            }), 404
-
-        root = Path(DATABASE_PATH).resolve().parent
-        folder = (root / "uploads" / "demo_products").resolve()
-        photo = (root / image_path).resolve()
-
-        if (
-            photo.parent != folder
-            or not re.fullmatch(rf"product_{source_row}_[a-f0-9]{{32}}[.]jpg", photo.name)
-            or not photo.is_file()
-        ):
-            return jsonify({
-                "message": "Photo not found."
-            }), 404
-
-        return send_file(photo, mimetype="image/jpeg", max_age=0)
+        return send_demo_product_photo(source_row, product)
 
     if not same_origin_request():
         return jsonify({
@@ -837,6 +819,102 @@ def demo_product_photo_api():
             "message": str(error)
         }), 400
 
+
+
+
+def send_demo_product_photo(source_row, product):
+    from pathlib import Path
+    from flask import send_file
+    import re
+
+    image_path = product.get("image_path")
+
+    if not image_path:
+        return jsonify({
+            "message": "No photo uploaded."
+        }), 404
+
+    root = Path(DATABASE_PATH).resolve().parent
+    folder = (root / "uploads" / "demo_products").resolve()
+    photo = (root / image_path).resolve()
+
+    if (
+        photo.parent != folder
+        or not re.fullmatch(rf"product_{source_row}_[a-f0-9]{{32}}[.]jpg", photo.name)
+        or not photo.is_file()
+    ):
+        return jsonify({
+            "message": "Photo not found."
+        }), 404
+
+    return send_file(photo, mimetype="image/jpeg", max_age=0)
+
+
+
+@app.route("/api/demo/customer/photo", methods=["GET"])
+def customer_demo_photo_api():
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({
+            "message": "Local development only."
+        }), 403
+
+    if not request.args.getlist("id"):
+        return jsonify({
+            "message": "Product ID required."
+        }), 400
+
+    try:
+        source_row = selected_demo_product_id()
+        product = get_demo_product(source_row)
+
+    except ValueError as error:
+        return jsonify({
+            "message": str(error)
+        }), 400
+
+    return send_demo_product_photo(source_row, product)
+
+
+@app.route("/api/demo/customer/catalogue", methods=["GET"])
+def customer_demo_catalogue_api():
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return jsonify({
+            "message": "Local development only."
+        }), 403
+
+    conn = get_db_connection()
+
+    try:
+        result = conn.execute("""
+            SELECT source_row, name, company, pack,
+                   mrp, rate, stock_quantity, description,
+                   CASE
+                       WHEN image_path IS NULL
+                         OR TRIM(image_path) = ''
+                       THEN 0 ELSE 1
+                   END AS has_photo
+            FROM demo_catalogue
+            WHERE source_row BETWEEN 237 AND 250
+            ORDER BY name, source_row
+        """)
+
+        fields = [
+            column[0] for column in result.description
+        ]
+
+        products = [
+            dict(zip(fields, row))
+            for row in result.fetchall()
+        ]
+
+        return jsonify({
+            "success": True,
+            "total": len(products),
+            "products": products
+        })
+
+    finally:
+        conn.close()
 
 
 @app.route("/api/demo/catalogue", methods=["GET"])
